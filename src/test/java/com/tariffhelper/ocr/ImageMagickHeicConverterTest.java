@@ -13,7 +13,7 @@ class ImageMagickHeicConverterTest {
     @Test
     void saysSoWhenPictureReadingIsTurnedOff() {
         ImageMagickHeicConverter converter =
-                new ImageMagickHeicConverter(new OcrProperties(false, "tesseract", "magick", "nor+eng", 5, 3000));
+                new ImageMagickHeicConverter(new OcrProperties(false, "magick", 5, 3000));
 
         assertThatThrownBy(() -> converter.toPng(PICTURE))
                 .isInstanceOf(InvalidRequestException.class)
@@ -23,7 +23,7 @@ class ImageMagickHeicConverterTest {
     @Test
     void saysSoWhenTheProgramIsNotInstalled() {
         ImageMagickHeicConverter converter = new ImageMagickHeicConverter(
-                new OcrProperties(true, "tesseract", "no-such-heic-program-xyz", "nor+eng", 5, 3000));
+                new OcrProperties(true, "no-such-heic-program-xyz", 5, 3000));
 
         assertThatThrownBy(() -> converter.toPng(PICTURE))
                 .isInstanceOf(InvalidRequestException.class)

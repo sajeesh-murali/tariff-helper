@@ -1,5 +1,6 @@
 package com.tariffhelper.config;
 
+import com.tariffhelper.agreement.AgreementRepository;
 import com.tariffhelper.llm.AgreementSuggester;
 import com.tariffhelper.llm.ChatAgreementSuggester;
 import com.tariffhelper.llm.ChatApi;
@@ -28,7 +29,7 @@ import java.util.Map;
 
 /**
  * Picks the model behind the LLM calls (agreement suggestion and payslip reading) from
- * {@code app.llm.provider}: OPENROUTER (default), LLAMA, OPENAI, ANTHROPIC, or STUB for no external calls.
+ * {@code app.llm.provider}: ANTHROPIC (default), OPENROUTER, LLAMA, OPENAI, or STUB for no external calls.
  */
 @Configuration
 @EnableConfigurationProperties({LlmProperties.class, ClaudeProperties.class, OpenAiProperties.class,
@@ -37,7 +38,7 @@ public class LlmConfig {
 
     /** Not created for STUB, so the clients below fall back to the stubs. */
     @Bean
-    @ConditionalOnExpression("!'${app.llm.provider:openrouter}'.equalsIgnoreCase('stub')")
+    @ConditionalOnExpression("!'${app.llm.provider:anthropic}'.equalsIgnoreCase('stub')")
     public ChatApi chatApi(LlmProperties llm, ClaudeProperties claude, OpenAiProperties openAi,
                            LlamaProperties llama, OpenRouterProperties openRouter) {
         return switch (llm.provider()) {
@@ -55,10 +56,16 @@ public class LlmConfig {
         return chatApi == null ? new StubAgreementSuggester() : new ChatAgreementSuggester(chatApi, promptBuilder);
     }
 
+    /**
+     * Reads the payslip file itself, so it needs a provider that accepts files (ANTHROPIC). With any other provider,
+     * and with STUB, nothing is read and the person fills the form in.
+     */
     @Bean
-    public PayslipFieldExtractor payslipFieldExtractor(ObjectProvider<ChatApi> api, PromptBuilder promptBuilder) {
+    public PayslipFieldExtractor payslipFieldExtractor(ObjectProvider<ChatApi> api, PromptBuilder promptBuilder,
+                                                       AgreementRepository agreements) {
         ChatApi chatApi = api.getIfAvailable();
-        return chatApi == null ? new StubPayslipFieldExtractor() : new ChatPayslipFieldExtractor(chatApi, promptBuilder);
+        return chatApi == null || !chatApi.supportsFiles()
+                ? new StubPayslipFieldExtractor() : new ChatPayslipFieldExtractor(chatApi, promptBuilder, agreements);
     }
 
     ChatApi claudeApi(ClaudeProperties props) {

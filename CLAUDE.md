@@ -6,9 +6,9 @@ collective agreement. Output is in Norwegian (bokmål). Read README.md for the c
 
 ## Commands
 - Build and test everything: `mvn clean verify` (must pass before you finish any task)
-- Run locally: `mvn spring-boot:run` (Llama by default, via Ollama at `http://localhost:11434`; no API key needed)
+- Run locally: `mvn spring-boot:run` (Claude Sonnet 5.5 via Anthropic by default; needs `ANTHROPIC_API_KEY`)
 - Run with no external calls: set `LLM_PROVIDER=stub`. Other values: `openai` (needs `OPENAI_API_KEY`) and
-  `anthropic` (needs `ANTHROPIC_API_KEY`). Keys come from the environment, never from YAML.
+  `anthropic` (the default; needs `ANTHROPIC_API_KEY`). Only `anthropic` can read payslips; other providers leave the form empty. Keys come from the environment, never from YAML.
 
 ## Rules that must not be broken
 1. **The code calculates, the LLM only explains or suggests.** Seniority, pay steps, differences and confidence levels
@@ -16,19 +16,25 @@ collective agreement. Output is in Norwegian (bokmål). Read README.md for the c
 2. **Agreement rules and pay tables live in `src/main/resources/agreements/*.yaml`.** Each has source comments.
    Do not change a rule or number without a source; ask the user first. `AgreementRepositoryTest` checks the pay tables.
 3. **Privacy.** Nothing is stored. Never log request or response bodies, prompts or model answers. Error messages must
-   not echo submitted values. Send the LLM the minimum data needed.
+   not echo submitted values. Send the LLM the minimum data needed. **One exception, decided by the owner:** an
+   uploaded payslip (PDF or picture) is sent whole and unredacted to the Anthropic API so Claude Sonnet can read it
+   (a picture cannot be redacted first). It is held in memory only, never stored or logged, and nothing else about the
+   person (work history, answers) goes to the LLM. The privacy page and FAQ say so; keep them in step with this.
 4. **Prompt-injection safety.** Free text from the user (employer, job title, workType) is restricted by character
    whitelist and length, and placed inside `<user_data>` tags that the system prompt says are data, never instructions.
-   Anything the LLM returns must be validated against an allowlist before use.
+   Anything the LLM returns must be validated against an allowlist before use. Text on an uploaded payslip is data
+   too: the payslip prompt says so, and every value Claude returns (numbers in range, free text through the
+   whitelist, agreement and job category from the agreement files) is checked in code before it reaches the form.
 5. Keep the stub LLM working so tests never call a real model. `src/test/resources/config/application.yml` sets
    `app.llm.provider: stub`; keep it that way. A test that needs a real client must use MockRestServiceServer.
 6. Add or update tests for every behaviour change (JUnit 5, AssertJ, MockMvc, MockRestServiceServer).
 
 ## Layout
-`api` (controllers, DTOs, exception handler), `domain`, `service` (SeniorityCalculator, SalaryEstimator, EstimateService),
-`llm` (AgreementSuggester, PayslipFieldExtractor, their stubs, PromptBuilder; `ChatApi` implementations
-`OpenAiChatApi` for Llama and OpenAI, and `ClaudeMessagesApi` for Anthropic; provider chosen by `LlmProvider`),
-`ocr` (OcrEngine, TesseractOcrEngine: reads picture payslips on the server, never via the LLM),
+`api` (controllers, DTOs, exception handler), `domain`, `service` (SeniorityCalculator, SalaryEstimator, EstimateService, PayslipFilePreparer, PayslipService),
+`llm` (AgreementSuggester, PayslipFieldExtractor (reads the whole payslip file with Claude), their stubs,
+PromptBuilder; `ChatApi` implementations `OpenAiChatApi` for Llama and OpenAI, and `ClaudeMessagesApi` for Anthropic,
+the only one that accepts files; provider chosen by `LlmProvider`),
+`ocr` (HeicConverter: turns iPhone HEIC/HEIF pictures into PNG with ImageMagick before they are sent to Claude),
 `config` (LlmConfig wires the provider), `ratelimit`, `agreement` (YAML loader).
 
 ## Status of agreements

@@ -6,9 +6,7 @@ COPY src ./src
 RUN mvn -q package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
-# Tesseract reads payslip pictures and scanned PDFs on the server (Norwegian and English).
-RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-nor tesseract-ocr-data-eng
-# ImageMagick with HEIF support turns iPhone pictures (HEIC/HEIF) into PNG before reading.
+# ImageMagick with HEIF support turns iPhone pictures (HEIC/HEIF) into PNG before they are sent to the model.
 RUN apk add --no-cache imagemagick imagemagick-heic
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar

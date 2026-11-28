@@ -44,10 +44,40 @@ public class ClaudeMessagesApi implements ChatApi {
     /** Sends one user message and returns the joined text blocks of the answer (may be empty). */
     @Override
     public String send(String system, String user, int maxTokens) {
+        return post(system, user, maxTokens, null);
+    }
+
+    @Override
+    public boolean supportsFiles() {
+        return true;
+    }
+
+    /**
+     * Sends the file as a base64 "document" block (PDF) or "image" block (picture) before the text, as the Messages API
+     * expects. Effort is medium: the model reads a form, it does not need to think long. The file is never logged.
+     */
+    @Override
+    public String sendFile(String system, String user, String mediaType, byte[] file, int maxTokens) {
+        boolean pdf = "application/pdf".equals(mediaType);
+        Map<String, Object> source = new LinkedHashMap<>();
+        source.put("type", "base64");
+        source.put("media_type", mediaType);
+        source.put("data", java.util.Base64.getEncoder().encodeToString(file));
+        List<Map<String, Object>> content = List.of(
+                Map.of("type", pdf ? "document" : "image", "source", source),
+                Map.of("type", "text", "text", user));
+        return post(system, content, maxTokens, Map.of("effort", "medium"));
+    }
+
+    /** @param user a String (plain text) or a list of content blocks */
+    private String post(String system, Object user, int maxTokens, Map<String, Object> outputConfig) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("model", props.model());
         payload.put("max_tokens", maxTokens);
         payload.put("system", system);
+        if (outputConfig != null) {
+            payload.put("output_config", outputConfig);
+        }
         payload.put("messages", List.of(Map.of("role", "user", "content", user)));
 
         JsonNode response;

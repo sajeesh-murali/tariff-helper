@@ -15,17 +15,21 @@ is worked out from the payslip.
 
 **Step 1. Upload the payslip** (`POST /api/payslips/parse`)
 
-- The file (PDF, JPG, PNG, WebP, TIFF, HEIC or HEIF) is read in memory and never stored. A PDF with a text layer is read directly; a
-  picture or a scanned PDF is read with OCR (Tesseract) on this server, so the picture never goes to a third party.
-  The file type is decided from its first bytes, not its name. Fixed rules in code read the employer, job title,
-  position percentage, full-time salary, stillingskode, lønnstrinn and seniority date from the whole text first (titles and
-  abbreviations such as St-%, St.kode or Ltr, also in tables), and nothing leaves the server for that. Then a few masked
-  lines go to the AI as a second opinion (`PAYSLIP_AI_MODE=always`, the default), which copies the values out. Each value
-  must appear in the text and be in range, or it is dropped. The two readings are compared per field: the response says
-  whether a value is confirmed by both, differs (the person is asked to check it), or came from one reading only, or why it
-  is empty (`fieldStatus`), and the page shows this. `missing` asks the AI only for what the rules did not find; `off` sends nothing.
-- The code calculates the person's current salary at their own percentage. The AI does not.
-- The agreement is suggested from the employer name (see below). The person only checks the values and answers the
+- The file (PDF, JPG, PNG, WebP, TIFF, HEIC or HEIF) is handled in memory and never stored. Its type is decided from its
+  first bytes, not its name. **The whole payslip is sent to Claude Sonnet** (`LLM_PROVIDER=anthropic`), which reads it
+  and returns the employer, job title, position percentage, full-time salary (or the monthly salary), stillingskode,
+  lønnstrinn, seniority date and the most probable agreement and job type. Because a picture cannot be redacted first, the
+  model sees everything on the payslip, including name and fødselsnummer; the privacy page says so. A password-protected
+  PDF is opened on the server with the person's password and sent without protection; the password is never sent on.
+  Pictures are turned upright and scaled down and sent as JPEG; iPhone HEIC/HEIF pictures are converted first.
+  Every value Claude returns is checked in code (range, character whitelist, agreement and job category must be on the
+  lists in the agreement files) or dropped. `fieldStatus` says per value whether it was read, calculated or not found.
+  Without `ANTHROPIC_API_KEY` the app does not start; with another provider (or `stub`) nothing is read and the person
+  fills the form in.
+- The code calculates the person's current salary at their own percentage, and the yearly salary when the payslip prints
+  only a monthly one (Claude copies the monthly amounts). The AI never produces a salary figure.
+- Claude also chooses the most probable agreement (checked against the list of agreements); if it does not, the agreement is
+  suggested from the employer name (see below). The person only checks the values and answers the
   work-history questions.
 
 **Step 2. Estimate** (`POST /api/estimates`)
@@ -171,13 +175,12 @@ field, errors): [docs/API.md](docs/API.md).
 curl -F "file=@payslip.pdf;type=application/pdf" http://localhost:8080/api/payslips/parse
 ```
 
-- A PDF (at most 2 MB and 5 pages) or a picture in JPG, PNG, WebP, TIFF, HEIC or HEIF (at most 8 MB; only the first page of a TIFF is read). Pictures and scanned PDFs need Tesseract
-  with the `nor` and `eng` language packs on the server (the Dockerfile installs them). HEIC/HEIF (iPhone) pictures
-  are first converted to PNG by ImageMagick with HEIF support (`OCR_HEIC_COMMAND`, default `magick`; the Dockerfile
-  installs it); without it those pictures get the same "not available" `400`. Without it a picture gets a
-  `400` that says picture reading is not available, and the person can upload a PDF or type the values in. A PDF scan
-  is read on its first two pages. Phone photos are turned upright from their EXIF tag and scaled to at most 3000 px (about 300 DPI on A4), with the contrast stretched for grey photocopies.
-  OCR can misread digits; the person checks every value before the estimate.
+- A PDF (at most 2 MB and 5 pages) or a picture in JPG, PNG, WebP, TIFF, HEIC or HEIF (at most 8 MB; only the first page of a TIFF is read).
+  The whole file is sent to Claude, which reads it (see `docs/API.md` section 3). HEIC/HEIF (iPhone) pictures are first
+  converted to PNG by ImageMagick with HEIF support (`OCR_HEIC_COMMAND`, default `magick`; the Dockerfile installs it);
+  without it those pictures get a `400` that says conversion is not available, and the person can upload a PDF, JPG or PNG
+  or type the values in. Phone photos are turned upright from their EXIF tag and scaled to at most 2000 px.
+  The model can misread a value; the person checks every value before the estimate.
 - A password-protected PDF gets a `400` that says so; the page then asks for the password and sends it again in an
   optional `password` field. It only opens the file: it is never stored, logged or echoed in an error.
 - Answer: `employerName`, `jobTitle`, `positionPercent`, `annualSalaryFullTime` (as printed),
@@ -257,24 +260,22 @@ mvn spring-boot:run
 | Variable | Default | Meaning |
 |---|---|---|
 | `PORT` | 8080 | HTTP port |
-| `LLM_PROVIDER` | openrouter | `openrouter` (OpenRouter, Claude Haiku 5.5 by default), `llama` (Ollama or a hosted Llama API), `openai`, `anthropic`, or `stub` (no external calls) |
+| `LLM_PROVIDER` | anthropic | `anthropic` (Claude Sonnet 5.5; the only provider that reads payslips), `openrouter`, `llama`, `openai`, or `stub` (no external calls; the form stays empty) |
 | `OPENROUTER_API_KEY` | none | OpenRouter key, required for the default provider. Never commit it. |
 | `OPENROUTER_MODEL` | anthropic/claude-haiku-5.5 | Any model id from openrouter.ai/models |
 | `LLAMA_BASE_URL` | http://localhost:11434 | Llama server. For a hosted provider use its OpenAI-compatible base URL without `/v1`, for example `https://api.groq.com/openai` |
 | `LLAMA_API_KEY` | none | Key from the hosted Llama provider. Not needed for local Ollama. Never commit it. |
 | `LLAMA_MODEL` | llama3.1 | Model name as the provider spells it, for example `llama-3.3-70b-versatile` on Groq |
-| `ANTHROPIC_API_KEY` | none | Required when `LLM_PROVIDER=anthropic`. The app refuses to start without it. Never commit it. |
-| `CLAUDE_MODEL` | claude-sonnet-5-5 | Claude model for the agreement suggestion and the payslip reading. A smaller model may be enough; compare on test cases. |
+| `ANTHROPIC_API_KEY` | none | Required for the default provider (`anthropic`). The app refuses to start without it. Never commit it. |
+| `CLAUDE_MODEL` | claude-sonnet-5-5 | Claude model for reading the payslip and for the agreement suggestion |
 | `RATE_LIMIT_PER_MINUTE` | 5 | Max requests to `POST /api/estimates` and `POST /api/payslips/parse` together, per client address per minute (`429` with `Retry-After` above this) |
 | `RATE_LIMIT_PER_DAY` | 500 | Max of those requests for the whole service per UTC day. This caps Claude spend. |
 | `RATE_LIMIT_ENABLED` | true | Turn the limiter off (local testing only) |
 | `BOOKING_URL` | the Calendly link | Where "book en samtale" opens (must start with `https://`). Empty hides the booking button. Served to the page by `GET /api/config` |
-| `PAYSLIP_AI_MODE` | always | `always`: the AI also reads the redacted payslip excerpt on every payslip and the result is compared with the rules. `missing`: only for values the rules did not find. `off`: no payslip text is sent to any AI |
-| `OCR_ENABLED` | true | Turn picture reading off. Pictures then get a clear "not available" message |
-| `OCR_COMMAND` | tesseract | The Tesseract program. Install it locally to try pictures (`nor` and `eng` language packs) |
-| `OCR_LANGUAGES` | nor+eng | Tesseract language packs |
-| `OCR_TIMEOUT_SECONDS` | 90 | How long one picture may take to read |
-| `OCR_MAX_SIDE` | 3000 | Longest side in pixels a picture is scaled to. Lower it (for example 2000) on a small instance to save memory, at some cost in accuracy |
+| `OCR_ENABLED` | true | Turn HEIC/HEIF (iPhone) picture conversion off. Those pictures then get a clear "not available" message. The name is kept from the OCR days |
+| `OCR_HEIC_COMMAND` | magick | The ImageMagick program (with HEIF support) that turns HEIC/HEIF pictures into PNG |
+| `OCR_TIMEOUT_SECONDS` | 90 | How long one HEIC conversion may take |
+| `OCR_MAX_SIDE` | 3000 | Longest side in pixels a converted HEIC picture is scaled to |
 | `FORWARD_HEADERS` | none | Set to `native` only behind a trusted proxy/load balancer, so limits use the real client address |
 | `CORS_ALLOWED_ORIGINS` | empty (closed) | Comma-separated browser origins allowed to call `/api/**`, for example the front end URL |
 
@@ -299,8 +300,8 @@ docker run -p 8080:8080 -e LLM_PROVIDER=llama -e LLAMA_BASE_URL=https://api.groq
   -e LLAMA_API_KEY=your-key-here -e LLAMA_MODEL=llama-3.3-70b-versatile tariff-helper
 ```
 
-The image has no key in it. It installs Tesseract (with Norwegian and English) for picture payslips; reading a
-picture can use a few hundred MB of memory, so a very small instance may need more RAM. The limiter is in memory and per instance, so with several instances each has its own limits.
+The image has no key in it. It installs ImageMagick (with HEIF support) so iPhone pictures can be converted before they are sent to
+the model. The limiter is in memory and per instance, so with several instances each has its own limits.
 
 ## Privacy
 
@@ -313,10 +314,10 @@ picture can use a few hundred MB of memory, so a very small instance may need mo
   history and current pay from the form are never sent to that provider: the estimate (Step 2) makes no model call.
   When the rules cannot match the employer, the employer name and job title (and nothing else) are sent for the agreement suggestion (Step 1).
   Payslip values typed into the estimate (stillingskode, lønnstrinn, ansiennitetsdato) are never sent; only the code's
-  conclusion is. If a payslip (PDF or picture) is uploaded to `POST /api/payslips/parse`, it is read in memory and never stored.
-  Pictures and scans are turned into text by Tesseract on this server; the picture itself is never sent to the AI.
-  Only a few lines around the payslip labels are sent, with ID, account, phone and email numbers masked and lines
-  with a name or address label dropped. See `docs/API.md` section 4 for the limits.
+  conclusion is. **If a payslip (PDF or picture) is uploaded to `POST /api/payslips/parse`, the whole file is sent to
+  Claude (Anthropic)**, unredacted, because a picture cannot be masked first; it can contain name, fødselsnummer, address
+  and account number. It is handled in memory, never stored by this application and never logged. Only the values the
+  form needs are used from the answer, each checked in code. See `docs/API.md` section 3.
   Check the provider's data retention and training terms and tell users before a real pilot. With local Ollama,
   nothing leaves your machine.
 
@@ -330,7 +331,7 @@ com.tariffhelper
 │               AgreementSuggestionService, CreditedSeniorityCalculator, ConfidenceAssessor
 ├── llm         AgreementSuggester, StubAgreementSuggester,
 │               ClaudeAgreementSuggester (agreement suggestion, Step 1), ClaudeMessagesApi (shared HTTP call), PromptBuilder
-├── ocr         OcrEngine, TesseractOcrEngine (reads picture payslips on the server)
+├── ocr         HeicConverter (turns iPhone HEIC/HEIF pictures into PNG before they are sent to Claude)
 ├── config      LlmConfig (Llama, OpenAI, Claude or stub), WebConfig (rate limiting, CORS)
 ├── ratelimit   RateLimiter, RateLimitFilter (429 on POST /api/estimates and /api/payslips/parse)
 └── agreement   loads and validates src/main/resources/agreements/*.yaml

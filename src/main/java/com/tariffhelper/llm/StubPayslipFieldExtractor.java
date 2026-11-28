@@ -1,12 +1,10 @@
 package com.tariffhelper.llm;
 
-import com.tariffhelper.domain.PayslipFields;
-
-/** Used with LLM_PROVIDER=stub: finds nothing, so the person types the payslip values in. No external calls. */
+/** Used with LLM_PROVIDER=stub (and for providers that cannot read files): finds nothing, so the person types the values in. */
 public class StubPayslipFieldExtractor implements PayslipFieldExtractor {
 
     @Override
-    public PayslipFields extract(String redactedExcerpt) {
-        return PayslipFields.empty();
+    public PayslipReading extract(PayslipFile payslip) {
+        return PayslipReading.empty();
     }
 }

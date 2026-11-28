@@ -207,7 +207,7 @@ function pickPayslip() {
 /** The Norwegian reason shown when the server could not read the payslip (the API detail is English). */
 function payslipErrorText(res) {
   const detail = String(res.data?.detail || '');
-  if (/not available on this server/i.test(detail)) return 'Bilder kan ikke leses på tjenesten akkurat nå. Last opp en PDF, eller fyll inn selv.';
+  if (/not available on this server/i.test(detail)) return 'iPhone-bilder (HEIC) kan ikke leses akkurat nå. Last opp en PDF, JPG eller PNG, eller fyll inn selv.';
   if (/no text was found/i.test(detail)) return 'Vi fant ingen tekst i bildet. Prøv et skarpere bilde, eller fyll inn selv.';
   if (/too long|busy/i.test(detail)) return 'Det tok for lang tid å lese bildet. Prøv igjen, eller fyll inn selv.';
   if (/too large/i.test(detail)) return 'Bildet er for stort. Bruk et mindre bilde, eller fyll inn selv.';
@@ -237,16 +237,14 @@ async function uploadPayslip(file, password) {
     return;
   }
   const progress = isPdf
-    ? showProgress('Leser lønnsslippen', 'Filen leses på tjenesten og lagres ikke.', [
+    ? showProgress('Leser lønnsslippen', 'Lønnsslippen sendes til KI for å bli lest og lagres ikke.', [
       { label: 'Laster opp filen', weight: 10, upload: true },
-      { label: 'Leser teksten i PDF-en', weight: 20, ms: 1200 },
-      { label: 'Finner stilling, lønn og ansiennitet', weight: 30, ms: 1500 },
-      { label: 'Sjekker verdiene en gang til', weight: 40, ms: 6000 }])
-    : showProgress('Leser bildet av lønnsslippen', 'Dette kan ta opptil et halvt minutt. Bildet lagres ikke.', [
+      { label: 'KI leser lønnsslippen', weight: 70, ms: 12000 },
+      { label: 'Sjekker verdiene', weight: 20, ms: 1500 }])
+    : showProgress('Leser bildet av lønnsslippen', 'Dette kan ta opptil et halvt minutt. Bildet sendes til KI og lagres ikke.', [
       { label: 'Laster opp bildet', weight: 10, upload: true },
-      { label: 'Leser teksten i bildet', weight: 50, ms: 15000 },
-      { label: 'Finner stilling, lønn og ansiennitet', weight: 10, ms: 1500 },
-      { label: 'Sjekker verdiene en gang til', weight: 30, ms: 8000 }]);
+      { label: 'KI leser bildet', weight: 75, ms: 15000 },
+      { label: 'Sjekker verdiene', weight: 15, ms: 1500 }]);
   const form = new FormData();
   form.append('file', file);
   if (password) form.append('password', password);

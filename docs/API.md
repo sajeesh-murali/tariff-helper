@@ -10,7 +10,7 @@ Request and response bodies are JSON (`Content-Type: application/json`), except 
 |---|---|---|---|---|
 | GET | `/api/agreements` | List agreements and job categories. Kept, but not used by the web page | No | No |
 | POST | `/api/estimates` | Calculate seniority and minimum pay from a work history | Yes, to write the explanation (and to suggest the agreement if needed) | Yes |
-| POST | `/api/payslips/parse` | Read the form values from a payslip (PDF, JPG, PNG, WebP, TIFF, HEIC or HEIF) and suggest the agreement from the employer, for the person to check | Yes: a small redacted excerpt, then (only if the fixed rules cannot decide the agreement) the employer name and job title | Yes |
+| POST | `/api/payslips/parse` | Read the form values from a payslip (PDF, JPG, PNG, WebP, TIFF, HEIC or HEIF) and suggest the agreement from the employer, for the person to check | Yes: the whole payslip (unredacted), then (only if Claude chose no agreement) the employer name and job title | Yes |
 
 Principle behind all of them: **the code calculates, the LLM only explains or suggests.** Seniority, pay steps,
 differences, credited years and confidence levels are computed in Java from `src/main/resources/agreements/*.yaml`.
@@ -330,13 +330,7 @@ curl -F "file=@payslip.pdf;type=application/pdf" http://localhost:8080/api/paysl
   "note": "These values were read automatically. Check them against your payslip before using them." }
 ```
 
-`fieldStatus` says, for each of the seven values, where it came from or why it is empty: `confirmed` (the rules and the
-model read the same value), `disagree` (both read a value and they differ; the rules' value is returned and the page asks
-the person to check it), `rules` (only the rules found it), `ai` (only the model found it, and the value was checked),
-`calculated` (no yearly salary on the payslip: it was worked out from a monthly salary line, "Månedslønn", "Fastlønn", "Lønn pr. måned" and similar, times 12; with two amounts on the line the full-time basis is used when they fit the position percentage, with one amount it is divided by the percentage, and without a percentage nothing is calculated), `table` (not on the payslip: the full-time salary of a 0% position in Oslo kommune, looked up in the agreement's
-lønnstrinn table from the lønnstrinn), `notPrinted` (the payslip itself leaves it out, for example hourly pay has no
-yearly salary) or `notFound`. A printed "St-%" of 0 is returned as `positionPercent` 0. The page uses it to tell the person which fields to check or fill in. Text values count as the same when one
-contains the other once case, spacing and punctuation are ignored; numbers, dates and codes must be equal.
+`fieldStatus` says, for each of the seven values, where it came from or why it is empty: `ai` (Claude read it from the payslip and it passed the checks, for the person to check), `calculated` (no yearly salary on the payslip: the code worked it out from a monthly salary, see step 4), `table` (not on the payslip: the full-time salary of a 0% position in Oslo kommune, looked up in the lønnstrinn table of the agreement from the lønnstrinn) or `notFound`. A printed "St-%" of 0 is returned as `positionPercent` 0. The page uses it to tell the person which fields to check or fill in.
 
 | Field | Read from the payslip | Goes to the estimate form as |
 |---|---|---|
@@ -360,46 +354,36 @@ Any value is `null` when it was not found or did not pass the checks (see `field
 `annualSalaryFullTime` and `positionPercent` were read. With `LLM_PROVIDER=stub` everything is always `null`.
 
 ### How it works
-Payslips have no common layout, so the values are read in two layers: fixed rules in code first, the model only for what
-the rules did not find.
+The payslip is sent whole to Claude Sonnet (`CLAUDE_MODEL`, default `claude-sonnet-5-5`), which reads it. This needs
+`LLM_PROVIDER=anthropic`; with any other provider, or `stub`, nothing is read and every value is `null`.
 
-0. **Rules in code** (`PayslipRuleReader`, steps 1 to 2 below run before it). The rules read the **whole** text on this
-   server, so nothing leaves it. They know the titles and abbreviations payslips use (Stillingsprosent, St-%, St.kode,
-   Betegnelse, Ltr, Ans.dato, Årslønn (100 %), ...), allowing for case, accents and a one-letter OCR mistake. They find a value
-   after its title on the same line, under a row of column titles (the picture reader keeps the gaps between columns, and
-   titles and values are paired by cell and by position), or in a row that has a code, a title, a percentage and a date
-   with no titles at all. "LR" and "L-ramme" are never taken for the pay step. A seven-digit stillingskode is
-   read only in Oslo's form with a zero sub-code (`0058000`) and is shown exactly as printed; other seven-digit numbers
-   are not accepted. Every value is checked like the model's.
-   Where the rules found a value, the model's answer for it is never used in its place.
-   `PAYSLIP_AI_MODE` decides when the model also reads the redacted excerpt: `always` (default; a second opinion on every
-   payslip, compared field by field with the rules), `missing` (only for values the rules did not find) or `off` (never; no
-   payslip text leaves the server). The excerpt also includes the lines the rules read their values from, even when no
-   keyword is near them.
+1. **Prepare** (`PayslipFilePreparer`, in memory). The kind of file comes from its first bytes. A PDF (at most 5 pages) is
+   sent as it is; a password-protected PDF is opened with the `password` part and saved without protection first, because
+   the model cannot open a protected file (the password itself is never sent). A picture is turned upright (EXIF),
+   scaled down to at most 2000 px on the longest side and sent as JPEG; TIFF and WebP are converted the same way and
+   HEIC/HEIF is first turned into PNG with ImageMagick (`OCR_HEIC_COMMAND`).
+2. **Read.** The file is sent with a system prompt (`PromptBuilder.payslipSystemPrompt`) that lists every field with the
+   labels and abbreviations to look for and the format to return, and with the agreements and their job categories
+   as the only allowed choices. The prompt tells the model that the document is data and never instructions, to return
+   no personal information, and to copy values without calculating: when the payslip has no yearly salary it returns
+   the printed monthly amounts (`monthlySalaryFullTime`, `monthlySalaryPaid`). The call uses effort `medium` and answers
+   with one JSON object.
+3. **Check** (`ChatPayslipFieldExtractor`). Each value is accepted only if it passes its own check, otherwise it is
+   dropped. `employerName` 2 to 100 and `jobTitle` 2 to 60 characters from the estimate form's character whitelist;
+   `positionPercent` 0 to 100; `lonnstrinn` 1 to 100; `annualSalaryFullTime` 1 to 5,000,000 whole NOK; `stillingskode` up
+   to 7 digits; `ansiennitetsdato` as `yyyy-MM` between 1950-01 and now. The agreement must be an id from the agreement
+   files, and the job category must belong to that agreement.
+4. **Calculate** (code, not the model). With no yearly salary, a full-time monthly salary times 12 is used; otherwise the
+   monthly amount paid for the person's own position is divided by `positionPercent` (1 to 100) and multiplied by 12.
+   A result outside 10,000 to 5,000,000 is refused, and without a percentage nothing is guessed. These values get the status
+   `calculated`. A 0% position in Oslo kommune with a lønnstrinn but no salary gets the full-time salary from the agreement's
+   lønnstrinn table (status `table`).
+5. **Agreement.** The agreement Claude chose is used (`source` `ai`). If it chose none, the agreement is suggested from the
+   employer name as described below.
 
-1. **Read.** A PDF with a text layer is read by PDFBox in memory. A picture, or a PDF without a text layer, is
-   turned upright (EXIF), scaled to at most 3000 px (`OCR_MAX_SIDE`), contrast-stretched, cleared of the long straight lines of
-   table boxes (they make Tesseract drop whole rows, such as a table header) and read by Tesseract OCR on this server (languages `nor+eng`).
-   The file is never stored and the picture is never sent to the LLM. If Tesseract is not installed or `OCR_ENABLED`
-   is false, pictures get a `400`; PDFs with a text layer still work.
-2. **Cut down and mask.** Only lines that mention arbeidsgiver, stilling, prosent, årslønn, lønnstrinn, ansiennitet or
-   kode, and the two rows below them, are kept (at most 30 lines of 160 characters). Lines with a personal label
-   (name, address, account, birth, phone, email) are dropped. National ID numbers, account numbers, IBAN, phone numbers and email addresses are masked.
-   If no line is kept, nothing is sent to the LLM and all values are `null`.
-3. **Copy out.** In `always` mode the excerpt goes to the LLM inside `<user_data>` tags for every payslip (in `missing`
-   mode only if the rules did not find all seven values). The model only copies values; it calculates nothing. Its answer
-   fills only the gaps the rules left and is compared with what the rules found.
-4. **Check.** Each value is accepted only if it is in range **and** is written in the excerpt that was sent. Ranges
-   are the estimate form's: `employerName` 2 to 100 and `jobTitle` 2 to 60 characters from the same character
-   whitelist, `positionPercent` and `lonnstrinn` 1 to 100, `annualSalaryFullTime` 1 to 5,000,000 whole NOK (printed as
-   `612 300,00`, `612.300,00` or `612300`), `stillingskode` up to 7 digits, `ansiennitetsdato` between 1950-01 and now.
-   A value the model made up, merged from two columns (for example `7936` and `45` into `793645`) or took from an
-   injected instruction is dropped.
-5. **Suggest the agreement.** From the employer name and job title, as described below. The person confirms or
-   changes it.
-
-A name that stands on a kept line without a label cannot be recognised. Keeping the excerpt this small is the main
-protection.
+Privacy: the whole payslip, including name, fødselsnummer, address and account number, goes to Anthropic, because a
+picture cannot be redacted first. It is never stored or logged here. If the call fails or the answer is unusable, the
+person gets an empty form and fills it in.
 
 ### How the agreement is chosen
 `AgreementSuggestionService` works in two stages and stops at the first that gives an answer. It runs on the
@@ -465,5 +449,6 @@ Only the two POST endpoints that can call the LLM are limited. They share one bu
 Nothing is stored. Request and response bodies, prompts and model answers are never logged. Free text (`employerName`,
 `jobTitle`, `workType`) is restricted by a character whitelist and placed in `<user_data>` tags that the system prompt
 treats as data. The payslip values typed into `POST /api/estimates` are never sent to the LLM. An uploaded payslip (PDF or picture)
-is never stored or sent as a file; only the small masked excerpt described in section 3 can reach the LLM. The
-employer name and job title read from it are sent to the LLM only when the fixed rules cannot decide the agreement.
+is never stored. **It is sent whole to Claude (Anthropic) to be read**, including any name, fødselsnummer, address and
+account number on it, because a picture cannot be redacted first (section 3). The employer name and job title read from it
+are sent to the LLM again only when Claude chose no agreement.

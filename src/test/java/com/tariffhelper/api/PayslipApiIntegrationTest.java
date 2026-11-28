@@ -2,13 +2,11 @@ package com.tariffhelper.api;
 
 import com.tariffhelper.TestImages;
 import com.tariffhelper.TestPdf;
-import com.tariffhelper.api.ApiExceptions.InvalidRequestException;
-import com.tariffhelper.ocr.OcrEngine;
-import com.tariffhelper.domain.PayslipFields;
 import com.tariffhelper.domain.ConfidenceLevel;
-import com.tariffhelper.llm.AgreementSuggester;
-import com.tariffhelper.llm.AgreementSuggestion;
+import com.tariffhelper.domain.PayslipFields;
 import com.tariffhelper.llm.PayslipFieldExtractor;
+import com.tariffhelper.llm.PayslipFile;
+import com.tariffhelper.llm.PayslipReading;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,14 +20,9 @@ import org.springframework.test.web.servlet.ResultActions;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.YearMonth;
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -38,10 +31,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** The extractor (the LLM call) is mocked, so no external calls are made. */
-@SpringBootTest(properties = {"app.rate-limit.per-client-per-minute=1000", "app.payslip.ai-mode=missing"})
+/** {@code POST /api/payslips/parse}. The payslip reader (the model call) is mocked, so no external calls are made. */
+@SpringBootTest(properties = "app.rate-limit.per-client-per-minute=1000")
 @AutoConfigureMockMvc
 class PayslipApiIntegrationTest {
+
+    private static final PayslipReading READING = new PayslipReading(
+            new PayslipFields("7936", 45, YearMonth.of(2015, 8), "Oslo kommune", "Sykepleier", 80,
+                    BigDecimal.valueOf(612300)),
+            false, "oslo-kommune", ConfidenceLevel.HIGH, "nurse");
 
     @Autowired
     MockMvc mvc;
@@ -49,45 +47,18 @@ class PayslipApiIntegrationTest {
     @MockitoBean
     PayslipFieldExtractor extractor;
 
-    @MockitoBean
-    AgreementSuggester suggester;
-
-    @MockitoBean
-    OcrEngine ocr;
-
     private ResultActions upload(byte[] bytes) throws Exception {
         return upload(bytes, "payslip.pdf", "application/pdf");
     }
 
     private ResultActions upload(byte[] bytes, String name, String contentType) throws Exception {
-        return mvc.perform(multipart("/api/payslips/parse")
-                .file(new MockMultipartFile("file", name, contentType, bytes)));
-    }
-
-    /**
-     * A payslip written in words the rules do not know ("Arbeidsgiverinfo", "Kode for stillingen"): the excerpt still
-     * has the keywords, so the model is asked. The values themselves are only in sentences, not under a known title.
-     */
-    private static final List<String> HARD_LINES = List.of(
-            "Lønnsslipp august 2026",
-            "Navn: Kari Testesen",
-            "Fødselsnummer: 01019012345",
-            "Kontonummer: 4202.15.12345",
-            "Arbeidsgiverinfo: Oslo kommune, Bydel Vestre Aker",
-            "Din stilling er sykepleier i 80 prosent",
-            "Kode for stillingen: 7936",
-            "Skattetrekk 12 345,00");
-
-    private static byte[] hardPayslip() {
-        return TestPdf.withLines(HARD_LINES);
-    }
-
-    private static String sampleText() {
-        return String.join(System.lineSeparator(), TestPdf.SAMPLE_PAYSLIP_LINES);
+        return mvc.perform(multipart("/api/payslips/parse").file(new MockMultipartFile("file", name, contentType, bytes)));
     }
 
     @Test
-    void aClearlyLabelledPayslipIsReadByTheRulesAloneAndNothingIsSentToTheModel() throws Exception {
+    void theValuesTheModelReadAndTheAgreementItChoseAreReturnedForThePersonToCheck() throws Exception {
+        when(extractor.extract(any())).thenReturn(READING);
+
         upload(TestPdf.samplePayslip())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.employerName").value("Oslo kommune"))
@@ -101,65 +72,20 @@ class PayslipApiIntegrationTest {
                 .andExpect(jsonPath("$.agreement.agreementId").value("oslo-kommune"))
                 .andExpect(jsonPath("$.agreement.name").isNotEmpty())
                 .andExpect(jsonPath("$.agreement.status").value("available"))
-                .andExpect(jsonPath("$.agreement.source").value("rules"))
+                .andExpect(jsonPath("$.agreement.source").value("ai"))
                 .andExpect(jsonPath("$.agreement.confidence").value("high"))
-                .andExpect(jsonPath("$.agreement.reason").isNotEmpty())
                 .andExpect(jsonPath("$.agreement.jobCategory").value("nurse"))
-                .andExpect(jsonPath("$.fieldStatus.employerName").value("rules"))
-                .andExpect(jsonPath("$.fieldStatus.annualSalaryFullTime").value("rules"))
-                .andExpect(jsonPath("$.fieldStatus.stillingskode").value("rules"))
-                .andExpect(jsonPath("$.note").value(org.hamcrest.Matchers.containsString("Check them")));
-        verify(suggester, never()).suggest(any(), any(), anyList());
-        verify(extractor, never()).extract(anyString());
-    }
-
-    @Test
-    void theModelIsOnlyAskedForWhatTheRulesMissedAndNeverSeesPersonalData() throws Exception {
-        when(extractor.extract(anyString())).thenReturn(new PayslipFields("7936", null, null,
-                "Oslo kommune", "Sykepleier", 80, null));
-
-        upload(hardPayslip())
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.employerName").value("Oslo kommune"))
-                .andExpect(jsonPath("$.positionPercent").value(80))
-                .andExpect(jsonPath("$.stillingskode").value("7936"))
                 .andExpect(jsonPath("$.fieldStatus.employerName").value("ai"))
-                .andExpect(jsonPath("$.fieldStatus.positionPercent").value("ai"))
-                .andExpect(jsonPath("$.fieldStatus.lonnstrinn").value("notFound"))
-                .andExpect(jsonPath("$.agreement.agreementId").value("oslo-kommune"));
-
-        ArgumentCaptor<String> sent = ArgumentCaptor.forClass(String.class);
-        verify(extractor).extract(sent.capture());
-        assertThat(sent.getValue())
-                .contains("Arbeidsgiverinfo: Oslo kommune")
-                .contains("Din stilling er sykepleier i 80 prosent")
-                .doesNotContain("Kari").doesNotContain("Testesen")
-                .doesNotContain("01019012345").doesNotContain("4202").doesNotContain("Lønnsslipp");
-    }
-
-    @Test
-    void aValueTheRulesFoundIsNeverReplacedByTheModelsAnswer() throws Exception {
-        when(extractor.extract(anyString())).thenReturn(new PayslipFields("1111", 99, YearMonth.of(2001, 1),
-                "Annen kommune", "Lege", 50, BigDecimal.valueOf(900000)));
-        byte[] partlyLabelled = TestPdf.withLines(List.of("Arbeidsgiver: Oslo kommune", "Din stilling er sykepleier"));
-
-        upload(partlyLabelled)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.employerName").value("Oslo kommune"))
-                .andExpect(jsonPath("$.fieldStatus.employerName").value("disagree"))
-                .andExpect(jsonPath("$.jobTitle").value("Lege"))
-                .andExpect(jsonPath("$.fieldStatus.jobTitle").value("ai"));
-    }
-
-    private static PayslipFields onlyEmployer(String employer, String jobTitle) {
-        return new PayslipFields(null, null, null, employer, jobTitle, null, null);
+                .andExpect(jsonPath("$.fieldStatus.annualSalaryFullTime").value("ai"))
+                .andExpect(jsonPath("$.note").value(org.hamcrest.Matchers.containsString("Check them")));
     }
 
     @Test
     void anAgreementWithoutRulesIsSuggestedButFlaggedAsNotAvailable() throws Exception {
-        when(extractor.extract(anyString())).thenReturn(onlyEmployer("NAV Grünerløkka", "Rådgiver"));
+        when(extractor.extract(any())).thenReturn(new PayslipReading(READING.fields(), false, "staten",
+                ConfidenceLevel.MEDIUM, null));
 
-        upload(hardPayslip())
+        upload(TestPdf.samplePayslip())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.agreement.agreementId").value("staten"))
                 .andExpect(jsonPath("$.agreement.status").value("placeholder"))
@@ -167,129 +93,47 @@ class PayslipApiIntegrationTest {
     }
 
     @Test
-    void whenTheRulesCannotDecideTheAiChoosesOnlyFromTheKnownAgreements() throws Exception {
-        when(extractor.extract(anyString())).thenReturn(onlyEmployer("Lovisenberg Diakonale", null));
-        when(suggester.suggest(eq("Lovisenberg Diakonale"), isNull(), anyList()))
-                .thenReturn(new AgreementSuggestion("spekter", ConfidenceLevel.MEDIUM, "A private hospital."));
+    void aPayslipTheModelCouldNotReadGivesAnEmptyFormNotAnError() throws Exception {
+        when(extractor.extract(any())).thenReturn(PayslipReading.empty());
 
-        upload(hardPayslip())
+        upload(TestPdf.samplePayslip())
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.agreement.agreementId").value("spekter"))
-                .andExpect(jsonPath("$.agreement.source").value("ai"))
-                .andExpect(jsonPath("$.agreement.confidence").value("medium"))
-                .andExpect(jsonPath("$.agreement.reason").value("A private hospital."));
-        verify(suggester).suggest(eq("Lovisenberg Diakonale"), isNull(),
-                eq(java.util.List.of("ks-hta", "oslo-kommune", "spekter", "staten")));
+                .andExpect(jsonPath("$.employerName").doesNotExist())
+                .andExpect(jsonPath("$.agreement").doesNotExist())
+                .andExpect(jsonPath("$.fieldStatus.employerName").value("notFound"));
     }
 
     @Test
-    void noAgreementIsSuggestedWhenNeitherTheRulesNorTheAiCanDecide() throws Exception {
-        when(extractor.extract(anyString())).thenReturn(onlyEmployer("Coop Norge", "Assistent"));
-        when(suggester.suggest(any(), any(), anyList())).thenReturn(AgreementSuggestion.unknown());
+    void thePdfIsSentToTheModelAsItIs() throws Exception {
+        when(extractor.extract(any())).thenReturn(PayslipReading.empty());
+        byte[] pdf = TestPdf.samplePayslip();
 
-        upload(hardPayslip())
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.employerName").value("Coop Norge"))
-                .andExpect(jsonPath("$.agreement").doesNotExist());
-    }
+        upload(pdf).andExpect(status().isOk());
 
-    @Test
-    void noAgreementIsSuggestedWhenTheEmployerWasNotRead() throws Exception {
-        when(extractor.extract(anyString())).thenReturn(new PayslipFields("7936", 45, null, null, "Sykepleier",
-                null, null));
-
-        upload(hardPayslip())
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.agreement").doesNotExist());
-
-        verify(suggester, never()).suggest(any(), any(), anyList());
-    }
-
-    @Test
-    void aPayslipWithNoRecognisedLabelsSendsNothingToTheModel() throws Exception {
-        upload(TestPdf.withLines(List.of("Kari Testesen", "Utbetalt 30 000,00")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.stillingskode").doesNotExist())
-                .andExpect(jsonPath("$.lonnstrinn").doesNotExist())
-                .andExpect(jsonPath("$.ansiennitetsdato").doesNotExist());
-
-        verify(extractor, never()).extract(anyString());
-    }
-
-    @Test
-    void aPictureIsReadWithOcrAndNeverPassesPersonalDataOn() throws Exception {
-        when(ocr.recognize(any())).thenReturn(String.join("\n", HARD_LINES));
-        when(extractor.extract(anyString())).thenReturn(new PayslipFields("7936", 45, YearMonth.of(2015, 8),
-                "Oslo kommune", "Sykepleier", 80, BigDecimal.valueOf(612300)));
-
-        upload(TestImages.jpeg(1600, 1200), "photo.jpg", "image/jpeg")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.employerName").value("Oslo kommune"))
-                .andExpect(jsonPath("$.stillingskode").value("7936"))
-                .andExpect(jsonPath("$.agreement.agreementId").value("oslo-kommune"));
-
-        ArgumentCaptor<String> sent = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<PayslipFile> sent = ArgumentCaptor.forClass(PayslipFile.class);
         verify(extractor).extract(sent.capture());
-        assertThat(sent.getValue())
-                .contains("Arbeidsgiverinfo: Oslo kommune")
-                .contains("Kode for stillingen: 7936")
-                .doesNotContain("Kari").doesNotContain("Testesen")
-                .doesNotContain("01019012345").doesNotContain("4202");
+        assertThat(sent.getValue().mediaType()).isEqualTo("application/pdf");
+        assertThat(sent.getValue().bytes()).isEqualTo(pdf);
     }
 
     @Test
-    void aPictureWithClearTitlesIsReadByTheRulesWithoutTheModel() throws Exception {
-        when(ocr.recognize(any())).thenReturn(sampleText());
+    void aPictureIsSentToTheModelAsAJpegWhateverItsNameOrDeclaredType() throws Exception {
+        when(extractor.extract(any())).thenReturn(PayslipReading.empty());
 
-        upload(TestImages.jpeg(1600, 1200), "photo.jpg", "image/jpeg")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.employerName").value("Oslo kommune"))
-                .andExpect(jsonPath("$.lonnstrinn").value(45))
-                .andExpect(jsonPath("$.fieldStatus.lonnstrinn").value("rules"));
+        upload(TestImages.png(300, 200), "payslip.pdf", "application/pdf").andExpect(status().isOk());
 
-        verify(extractor, never()).extract(anyString());
+        ArgumentCaptor<PayslipFile> sent = ArgumentCaptor.forClass(PayslipFile.class);
+        verify(extractor).extract(sent.capture());
+        assertThat(sent.getValue().mediaType()).isEqualTo("image/jpeg");
     }
 
     @Test
-    void thePictureTypeIsDecidedFromTheFileNotFromItsNameOrDeclaredType() throws Exception {
-        when(ocr.recognize(any())).thenReturn(sampleText());
-        when(extractor.extract(anyString())).thenReturn(PayslipFields.empty());
-
-        upload(TestImages.png(1200, 800), "payslip.pdf", "application/pdf").andExpect(status().isOk());
-
-        verify(ocr).recognize(any());
-    }
-
-    @Test
-    void aScannedPdfWithoutTextIsReadWithOcr() throws Exception {
-        when(ocr.recognize(any())).thenReturn(sampleText());
-        when(extractor.extract(anyString())).thenReturn(PayslipFields.empty());
-
-        upload(TestPdf.pages(1, List.of())).andExpect(status().isOk());
-
-        verify(ocr).recognize(any());
-    }
-
-    @Test
-    void aPictureThatCannotBeReadIsRejectedWithoutEchoingIt() throws Exception {
-        when(ocr.recognize(any())).thenThrow(new InvalidRequestException("The picture could not be read."));
-
-        upload(TestImages.png(1200, 800), "photo.png", "image/png")
+    void aFileThatIsNeitherAPdfNorAPictureIsRejectedWithoutEchoingItAndNothingReachesTheModel() throws Exception {
+        upload("SECRET text, not a payslip".getBytes(StandardCharsets.UTF_8), "x.pdf", "application/pdf")
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("The picture could not be read."));
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("SECRET"))));
 
-        verify(extractor, never()).extract(anyString());
-    }
-
-    @Test
-    void aFileThatIsNeitherAPdfNorAPictureIsRejectedWithoutEchoingIt() throws Exception {
-        upload("Kari Testesen 01019012345".getBytes(StandardCharsets.UTF_8))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("The file must be a PDF, JPG, PNG, WebP, TIFF, HEIC or HEIF."))
-                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Kari"))));
-
-        verify(extractor, never()).extract(anyString());
-        verify(ocr, never()).recognize(any());
+        verify(extractor, never()).extract(any());
     }
 
     @Test
@@ -300,13 +144,12 @@ class PayslipApiIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("password protected")));
 
-        verify(extractor, never()).extract(anyString());
+        verify(extractor, never()).extract(any());
     }
 
     @Test
-    void aProtectedPdfIsReadWhenThePasswordIsSent() throws Exception {
-        when(extractor.extract(anyString())).thenReturn(new PayslipFields("7936", 45, YearMonth.of(2015, 8),
-                "Oslo kommune", "Sykepleier", 80, BigDecimal.valueOf(612300)));
+    void aProtectedPdfIsOpenedWhenThePasswordIsSentAndTheModelGetsItWithoutProtection() throws Exception {
+        when(extractor.extract(any())).thenReturn(READING);
         byte[] protectedPdf = TestPdf.withPassword(TestPdf.samplePayslip(), "hemmelig");
 
         mvc.perform(multipart("/api/payslips/parse")
@@ -314,6 +157,12 @@ class PayslipApiIntegrationTest {
                         .param("password", "hemmelig"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.employerName").value("Oslo kommune"));
+
+        ArgumentCaptor<PayslipFile> sent = ArgumentCaptor.forClass(PayslipFile.class);
+        verify(extractor).extract(sent.capture());
+        try (var document = org.apache.pdfbox.Loader.loadPDF(sent.getValue().bytes())) {
+            assertThat(document.isEncrypted()).isFalse();
+        }
     }
 
     @Test
@@ -327,6 +176,8 @@ class PayslipApiIntegrationTest {
                 .andExpect(jsonPath("$.detail").value("The password is wrong."))
                 .andExpect(content().string(
                         org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("feil-passord"))));
+
+        verify(extractor, never()).extract(any());
     }
 
     @Test
@@ -344,7 +195,7 @@ class PayslipApiIntegrationTest {
 
         upload(bigPdf).andExpect(status().isPayloadTooLarge());
 
-        verify(extractor, never()).extract(anyString());
+        verify(extractor, never()).extract(any());
     }
 
     @Test
@@ -352,7 +203,7 @@ class PayslipApiIntegrationTest {
         upload(new byte[(int) PayslipController.MAX_IMAGE_BYTES + 1], "photo.jpg", "image/jpeg")
                 .andExpect(status().isPayloadTooLarge());
 
-        verify(ocr, never()).recognize(any());
+        verify(extractor, never()).extract(any());
     }
 
     @Test

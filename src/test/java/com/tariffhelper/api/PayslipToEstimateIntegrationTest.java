@@ -1,7 +1,11 @@
 package com.tariffhelper.api;
 
 import com.jayway.jsonpath.JsonPath;
+import com.tariffhelper.domain.ConfidenceLevel;
+import com.tariffhelper.domain.PayslipFields;
 import com.tariffhelper.llm.ChatApi;
+import com.tariffhelper.llm.PayslipFieldExtractor;
+import com.tariffhelper.llm.PayslipReading;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -14,10 +18,13 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
+import java.time.YearMonth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
@@ -33,24 +40,28 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * The whole path a person takes: upload {@code payslips/sample-payslip.pdf} to {@code POST /api/payslips/parse}, then
- * send the values it returned to {@code POST /api/estimates}. Everything runs for real (PDF reading, masking,
- * validation of what the model returned, agreement rules, seniority, pay lookup) except the network call: the
- * {@link ChatApi} is replaced, so no external model is called. The PDF holds invented data.
+ * send the values it returned to {@code POST /api/estimates}. Everything runs for real (file preparation, agreement
+ * lookup, seniority, pay lookup) except the model: the payslip reader is replaced by what the model would have
+ * returned, so no external model is called. The PDF holds invented data.
  */
-@SpringBootTest(properties = {"app.rate-limit.per-client-per-minute=1000", "app.payslip.ai-mode=missing"})
+@SpringBootTest(properties = "app.rate-limit.per-client-per-minute=1000")
 @AutoConfigureMockMvc
 class PayslipToEstimateIntegrationTest {
 
-    /** What a model would copy from the excerpt of the sample PDF. Every value is written in that excerpt. */
-    private static final String EXTRACTION_ANSWER = "{\"employerName\":\"Oslo kommune\",\"jobTitle\":\"Sykepleier\","
-            + "\"positionPercent\":100,\"annualSalaryFullTime\":576000,\"stillingskode\":\"58\","
-            + "\"lonnstrinn\":26,\"ansiennitetsdato\":\"2023-08\"}";
+    /** What the model would read from the sample PDF, after the code checked every value. */
+    private static final PayslipReading SAMPLE_READING = new PayslipReading(
+            new PayslipFields("58", 26, YearMonth.of(2023, 8), "Oslo kommune", "Sykepleier", 100,
+                    BigDecimal.valueOf(576000)),
+            false, "oslo-kommune", ConfidenceLevel.HIGH, "nurse");
 
     @Autowired
     MockMvc mvc;
 
     @MockitoBean
     ChatApi chat;
+
+    @MockitoBean
+    PayslipFieldExtractor extractor;
 
     private static byte[] samplePdf() throws IOException {
         try (InputStream in = new ClassPathResource("payslips/sample-payslip.pdf").getInputStream()) {
@@ -67,6 +78,7 @@ class PayslipToEstimateIntegrationTest {
 
     @Test
     void thePayslipIsReadAndItsValuesFeedTheEstimate() throws Exception {
+        when(extractor.extract(any())).thenReturn(SAMPLE_READING);
 
         // Step 1: upload the payslip
         String parsed = parseSamplePayslip();
@@ -75,13 +87,11 @@ class PayslipToEstimateIntegrationTest {
         assertThat(JsonPath.<Integer>read(parsed, "$.positionPercent")).isEqualTo(100);
         assertThat(JsonPath.<Integer>read(parsed, "$.currentAnnualSalary")).isEqualTo(576000);
         assertThat(JsonPath.<String>read(parsed, "$.agreement.agreementId")).isEqualTo("oslo-kommune");
-        assertThat(JsonPath.<String>read(parsed, "$.agreement.source")).isEqualTo("rules");
+        assertThat(JsonPath.<String>read(parsed, "$.agreement.source")).isEqualTo("ai");
         assertThat(JsonPath.<String>read(parsed, "$.agreement.status")).isEqualTo("available");
         assertThat(JsonPath.<String>read(parsed, "$.agreement.jobCategory")).isEqualTo("nurse");
 
-        // Every value is clearly labelled, so the rules read all of them and no model call was needed.
-        assertThat(JsonPath.<String>read(parsed, "$.fieldStatus.annualSalaryFullTime")).isEqualTo("rules");
-        verify(chat, never()).send(anyString(), anyString(), anyInt());
+        assertThat(JsonPath.<String>read(parsed, "$.fieldStatus.annualSalaryFullTime")).isEqualTo("ai");
 
         // Step 2: the page sends the checked values, plus the work history, to the estimate
         String estimate = "{\"agreementId\":\"" + JsonPath.read(parsed, "$.agreement.agreementId") + "\","
@@ -116,53 +126,16 @@ class PayslipToEstimateIntegrationTest {
     }
 
     @Test
-    void aValueTheModelMadeUpIsDroppedAndDoesNotReachTheForm() throws Exception {
-        // The rules cannot read this payslip, so the model is asked. 600000 is not written anywhere in it, so the
-        // salary (and the figure derived from it) is dropped.
-        when(chat.send(anyString(), anyString(), anyInt())).thenReturn(
-                "{\"employerName\":\"Oslo kommune\",\"positionPercent\":80,\"annualSalaryFullTime\":600000}");
-        byte[] hard = com.tariffhelper.TestPdf.withLines(java.util.List.of(
-                "Arbeidsgiverinfo: Oslo kommune, Bydel Vestre Aker", "Din stilling er sykepleier i 80 prosent"));
+    void ifTheModelFindsNothingThePersonStillGetsAnAnswerAndCanTypeTheValuesIn() throws Exception {
+        when(extractor.extract(any())).thenReturn(PayslipReading.empty());
 
-        String parsed = mvc.perform(multipart("/api/payslips/parse")
-                        .file(new MockMultipartFile("file", "payslip.pdf", "application/pdf", hard)))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-
-        assertThat(JsonPath.<Object>read(parsed, "$.annualSalaryFullTime")).isNull();
-        assertThat(JsonPath.<Object>read(parsed, "$.currentAnnualSalary")).isNull();
-        assertThat(JsonPath.<String>read(parsed, "$.fieldStatus.annualSalaryFullTime")).isEqualTo("notFound");
-        assertThat(JsonPath.<Integer>read(parsed, "$.positionPercent")).isEqualTo(80);
-        assertThat(JsonPath.<String>read(parsed, "$.agreement.agreementId")).isEqualTo("oslo-kommune");
-    }
-
-    @Test
-    void ifTheModelIsDownThePersonStillGetsAnAnswerAndCanTypeTheValuesIn() throws Exception {
-        when(chat.send(anyString(), anyString(), anyInt()))
-                .thenThrow(new com.tariffhelper.llm.LlmException("down"));
-
-        // A payslip the rules cannot read: the person gets an empty form to fill in, not an error.
-        byte[] hard = com.tariffhelper.TestPdf.withLines(java.util.List.of(
-                "Arbeidsgiverinfo: Oslo kommune, Bydel Vestre Aker", "Din stilling er sykepleier i 80 prosent"));
         mvc.perform(multipart("/api/payslips/parse")
-                        .file(new MockMultipartFile("file", "payslip.pdf", "application/pdf", hard)))
+                        .file(new MockMultipartFile("file", "payslip.pdf", "application/pdf", samplePdf())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.employerName").doesNotExist())
                 .andExpect(jsonPath("$.agreement").doesNotExist())
                 .andExpect(jsonPath("$.fieldStatus.employerName").value("notFound"))
                 .andExpect(content().string(not(containsString("Kari"))));
-    }
-
-    @Test
-    void aClearlyLabelledPayslipIsStillReadWhenTheModelIsDown() throws Exception {
-        when(chat.send(anyString(), anyString(), anyInt()))
-                .thenThrow(new com.tariffhelper.llm.LlmException("down"));
-
-        mvc.perform(multipart("/api/payslips/parse")
-                        .file(new MockMultipartFile("file", "payslip.pdf", "application/pdf", samplePdf())))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.employerName").value("Oslo kommune"))
-                .andExpect(jsonPath("$.agreement.agreementId").value("oslo-kommune"));
     }
 
     @Test

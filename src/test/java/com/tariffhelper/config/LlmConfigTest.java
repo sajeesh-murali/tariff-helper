@@ -1,5 +1,6 @@
 package com.tariffhelper.config;
 
+import com.tariffhelper.agreement.AgreementRepository;
 import com.tariffhelper.llm.AgreementSuggester;
 import com.tariffhelper.llm.ChatAgreementSuggester;
 import com.tariffhelper.llm.ChatApi;
@@ -39,6 +40,11 @@ class LlmConfigTest {
         PromptBuilder promptBuilder() {
             return new PromptBuilder();
         }
+
+        @Bean
+        AgreementRepository agreementRepository() {
+            return new AgreementRepository();
+        }
     }
 
     @Test
@@ -74,7 +80,7 @@ class LlmConfigTest {
     }
 
     @Test
-    void openRouterWithoutKeyStopsStartup() {
+    void theDefaultProviderIsAnthropicSoWithoutAKeyStartupStops() {
         runner.run(context -> assertThat(context).hasFailed());
     }
 
@@ -117,10 +123,14 @@ class LlmConfigTest {
     }
 
     @Test
-    void payslipReadingFollowsTheProvider() {
+    void onlyTheAnthropicProviderReadsPayslipFiles() {
         runner.withPropertyValues("app.llm.provider=stub").run(context ->
                 assertThat(context.getBean(PayslipFieldExtractor.class)).isInstanceOf(StubPayslipFieldExtractor.class));
         runner.withPropertyValues("app.llm.provider=llama").run(context ->
+                assertThat(context.getBean(PayslipFieldExtractor.class)).isInstanceOf(StubPayslipFieldExtractor.class));
+        runner.withPropertyValues("app.llm.provider=openrouter", "app.llm.openrouter.api-key=k").run(context ->
+                assertThat(context.getBean(PayslipFieldExtractor.class)).isInstanceOf(StubPayslipFieldExtractor.class));
+        runner.withPropertyValues("app.llm.provider=anthropic", "app.llm.claude.api-key=k").run(context ->
                 assertThat(context.getBean(PayslipFieldExtractor.class)).isInstanceOf(ChatPayslipFieldExtractor.class));
     }
 
@@ -131,8 +141,8 @@ class LlmConfigTest {
     }
 
     @Test
-    void openRouterIsTheDefaultInTheProperties() {
-        runner.withPropertyValues("app.llm.openrouter.api-key=k").run(context -> assertThat(context.getBean(LlmProperties.class).provider())
-                .isEqualTo(LlmProvider.OPENROUTER));
+    void anthropicIsTheDefaultInTheProperties() {
+        runner.withPropertyValues("app.llm.claude.api-key=k").run(context -> assertThat(context.getBean(LlmProperties.class).provider())
+                .isEqualTo(LlmProvider.ANTHROPIC));
     }
 }
