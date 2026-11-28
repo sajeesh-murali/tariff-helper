@@ -6,6 +6,8 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Derives a job category from a job title or an Oslo stillingskode. Only ever returns a category id
@@ -34,6 +36,8 @@ public class JobCategoryResolver {
                     "61", "specialist_nurse",
                     "94", "clinical_nurse"));
 
+    private static final Pattern PRINTED_OSLO_CODE = Pattern.compile("^00(\\d{2})000$");
+
     public Optional<String> fromJobTitle(Agreement agreement, String jobTitle) {
         if (jobTitle == null || jobTitle.isBlank()) {
             return Optional.empty();
@@ -50,7 +54,14 @@ public class JobCategoryResolver {
         if (stillingskode == null || stillingskode.isBlank()) {
             return Optional.empty();
         }
-        return Optional.ofNullable(STILLINGSKODER.getOrDefault(agreement.id(), Map.of()).get(stillingskode.strip()))
+        return Optional.ofNullable(STILLINGSKODER.getOrDefault(agreement.id(), Map.of())
+                        .get(shortCode(stillingskode.strip())))
                 .filter(id -> agreement.findJobCategory(id).isPresent());
+    }
+
+    /** Oslo payslips print the code in a seven-digit form, "0058000" for stillingskode 58. */
+    private static String shortCode(String code) {
+        Matcher printed = PRINTED_OSLO_CODE.matcher(code);
+        return printed.matches() ? printed.group(1) : code;
     }
 }

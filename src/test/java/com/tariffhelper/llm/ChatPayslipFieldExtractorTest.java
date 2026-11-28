@@ -97,6 +97,14 @@ class ChatPayslipFieldExtractorTest {
     }
 
     @Test
+    void atZeroPercentNoYearlySalaryIsCalculatedFromAMonthlyFigureEither() {
+        PayslipReading reading = read(json("monthlySalaryFullTime", "13401", "positionPercent", "0"));
+
+        assertThat(reading.fields().annualSalaryFullTime()).isNull();
+        assertThat(reading.salaryCalculated()).isFalse();
+    }
+
+    @Test
     void aYearlySalaryPrintedOnThePayslipIsNeverReplacedByACalculation() {
         PayslipReading reading = read(json("annualSalaryFullTime", "612300", "monthlySalaryFullTime", "40000"));
 

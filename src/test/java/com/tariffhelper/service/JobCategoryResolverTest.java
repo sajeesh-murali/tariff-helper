@@ -52,7 +52,7 @@ class JobCategoryResolverTest {
 
     @ParameterizedTest
     @CsvSource({"58, nurse", "59, specialist_nurse", "60, specialist_nurse", "61, specialist_nurse",
-            "94, clinical_nurse"})
+            "94, clinical_nurse", "0058000, nurse", "0094000, clinical_nurse"})
     void osloStillingskoderMapToCategories(String code, String expected) {
         assertThat(resolver.fromStillingskode(oslo(), code)).contains(expected);
     }

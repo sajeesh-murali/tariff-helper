@@ -219,6 +219,8 @@ function payslipErrorText(res) {
 async function uploadPayslip(file, password) {
   intake = freshIntake();
   intake.started = true;
+  // An upload that fails or finds nothing must not look as if 100 % was read from the payslip.
+  intake.percent = '';
   const isPdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
   const isImage = /\.(jpe?g|png|webp|tiff?|heic|heif)$/i.test(file.name)
     || /^image\/(jpeg|png|webp|tiff|heic|heif)$/.test(file.type);

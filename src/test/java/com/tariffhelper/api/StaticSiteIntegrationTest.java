@@ -57,6 +57,15 @@ class StaticSiteIntegrationTest {
                 .isLessThan(cta.indexOf("booking-frame"));
     }
 
+    /** A failed or empty reading must not leave the form's usual 100 % standing as if it came from the payslip. */
+    @Test
+    void anUploadStartsWithAnEmptyPositionPercentage() throws Exception {
+        String script = mvc.perform(get("/js/intake-api.js")).andReturn().getResponse().getContentAsString();
+        String upload = script.substring(script.indexOf("async function uploadPayslip"),
+                script.indexOf("function askPayslipPassword"));
+        org.assertj.core.api.Assertions.assertThat(upload).contains("intake.percent = '';");
+    }
+
     @Test
     void unknownFolderIsStill404() throws Exception {
         mvc.perform(get("/finnes-ikke/")).andExpect(status().isNotFound());

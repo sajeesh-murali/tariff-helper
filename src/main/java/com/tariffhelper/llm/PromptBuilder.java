@@ -66,8 +66,10 @@ public class PromptBuilder {
             Fields to extract (JSON key, what to look for, required format):
             1. employerName (Arbeidsgiver; also Arb.giver, Virksomhet, or the organisation named in the letterhead). \
             Text as written, at most 100 characters, only letters, digits, spaces and . , & ( ) / ' -
-            2. jobTitle (Stilling; also Stillingstittel, Stillingsbetegnelse, Betegnelse). Text as written, at most 60 \
-            characters, same allowed characters as employerName.
+            2. jobTitle (Stilling; also Tittel, Stillingstittel, Stillingsbetegnelse, Betegnelse). The name of the \
+            job, for example "Sykepleier". When a table has both a "Tittel" column and a "Stilling" column holding an \
+            id such as "S123456", use the title, never the id. Text as written, at most 60 characters, same allowed \
+            characters as employerName.
             3. annualSalaryFullTime (Årslønn i 100 % stilling før skatt; also Årslønn, Årsl., Årslønn 100 %, \
             Årslønn heltid). The yearly salary for a FULL (100 %) position, exactly as printed. Whole number in NOK. \
             Do not adjust it for the position percentage. If the payslip prints a yearly salary only for the \
@@ -78,10 +80,12 @@ public class PromptBuilder {
             5. monthlySalaryPaid (Månedslønn, Fast månedslønn, Fastlønn, Mnd.lønn, Lønn pr. måned: the monthly \
             amount actually paid for the person's own position). Whole number in NOK, or null. Fill it only when \
             no yearly salary is printed.
+            For a person paid by the hour (Timelønn) or with 0 %, both monthly fields are null: sums of hours or \
+            supplements, "Skattetrekkgrunnlag" and year-to-date totals are not a monthly salary.
             6. positionPercent (Stillingsprosent; also Stillingsandel, St-%, Stl.%, Stl.pst, Stilling %). Whole \
             number from 0 to 100. Use 0 only when the payslip shows 0 % (for example a tilkallingsvikar without a \
             fixed position). Use null when no percentage is printed.
-            7. ansiennitetsdato (Ansiennitetsdato; also Ans.dato, Ans.dt, Ansiennitet fra, Registrert ansiennitet). \
+            7. ansiennitetsdato (Ansiennitetsdato; also Ansiennitet, Ans.dato, Ans.dt, Ansiennitet fra, Registrert ansiennitet). \
             Write it as yyyy-MM. Payslips usually print dd.MM.yyyy: keep only the year and the month, so \
             "01.08.2015" becomes "2015-08". Null if no such date is printed.
             8. lonnstrinn (Lønnstrinn; also Ltr, L-trinn, Lønnstr.). Whole number from 1 to 100. This is the pay \

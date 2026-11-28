@@ -32,8 +32,11 @@ public class ChatPayslipFieldExtractor implements PayslipFieldExtractor {
 
     private static final Logger log = LoggerFactory.getLogger(ChatPayslipFieldExtractor.class);
 
-    /** Room for the model's own thinking as well as the small JSON answer. */
-    static final int MAX_TOKENS = 4000;
+    /**
+     * Room for the model's own thinking as well as the small JSON answer. It is a ceiling, not a cost: only the tokens
+     * actually used are paid for, while a ceiling that is too low cuts the answer off and nothing is read.
+     */
+    static final int MAX_TOKENS = 16000;
     // Same limits as the estimate form, so a value accepted here is accepted there.
     static final int MAX_EMPLOYER_CHARS = 100;
     static final int MAX_JOB_TITLE_CHARS = 60;
@@ -97,7 +100,8 @@ public class ChatPayslipFieldExtractor implements PayslipFieldExtractor {
         BigDecimal annual = wholeNumber("annualSalaryFullTime", json.get("annualSalaryFullTime"),
                 1, MAX_ANNUAL_SALARY);
         boolean calculated = false;
-        if (annual == null) {
+        // A 0 % position is paid by the hour: any monthly figure is a sum of hours worked, never a salary to scale up.
+        if (annual == null && !Integer.valueOf(0).equals(percent)) {
             annual = yearlyFromMonthly(json.get("monthlySalaryFullTime"), json.get("monthlySalaryPaid"), percent);
             calculated = annual != null;
         }
