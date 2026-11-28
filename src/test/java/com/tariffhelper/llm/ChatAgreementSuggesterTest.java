@@ -44,7 +44,7 @@ class ChatAgreementSuggesterTest {
         RestClient.Builder builder = RestClient.builder().baseUrl("https://api.anthropic.com");
         server = MockRestServiceServer.bindTo(builder).build();
         ClaudeProperties props = new ClaudeProperties(
-                "test-key", "test-model", "https://api.anthropic.com", 1000, 5);
+                "test-key", "test-model", "https://api.anthropic.com", 1000, 5, new java.math.BigDecimal("2.00"), new java.math.BigDecimal("10.00"));
         suggester = new ChatAgreementSuggester(new ClaudeMessagesApi(builder.build(), props), new PromptBuilder());
     }
 

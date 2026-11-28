@@ -93,6 +93,9 @@ app:
       max-tokens: 1500
       # Reading a payslip sends a whole file and lets the model think first, which takes longer than a text call.
       timeout-seconds: 120
+      # Only used to log what a payslip reading cost (US dollars per million tokens). Set to the price of CLAUDE_MODEL.
+      input-usd-per-million-tokens: ${CLAUDE_INPUT_USD_PER_MTOK:2.00}
+      output-usd-per-million-tokens: ${CLAUDE_OUTPUT_USD_PER_MTOK:10.00}
 
 # Privacy: never log request or response bodies. Keep logging at INFO.
 logging:

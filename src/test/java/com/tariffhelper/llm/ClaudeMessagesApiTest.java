@@ -27,7 +27,7 @@ class ClaudeMessagesApiTest {
     private final RestClient.Builder builder = RestClient.builder().baseUrl("https://api.anthropic.test");
     private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
     private final ClaudeMessagesApi api = new ClaudeMessagesApi(builder.build(),
-            new ClaudeProperties("test-key", "claude-sonnet-5-5", "https://api.anthropic.test", 1500, 120));
+            new ClaudeProperties("test-key", "claude-sonnet-5-5", "https://api.anthropic.test", 1500, 120, new java.math.BigDecimal("2.00"), new java.math.BigDecimal("10.00")));
 
     @Test
     void aPdfIsSentAsABase64DocumentBlockBeforeTheText() {
@@ -87,6 +87,42 @@ class ClaudeMessagesApiTest {
         assertThatThrownBy(() -> api.sendFile("S", "U", "application/pdf", "%PDF-1.4 secret".getBytes(), 100))
                 .isInstanceOf(LlmException.class)
                 .hasMessage("The AI service returned an error (HTTP 500)");
+    }
+
+    @Test
+    void thePayslipCallLogsWhatItCostAndNothingFromThePayslip() {
+        ch.qos.logback.classic.Logger logger =
+                (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(ClaudeMessagesApi.class);
+        ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> logs =
+                new ch.qos.logback.core.read.ListAppender<>();
+        logs.start();
+        logger.addAppender(logs);
+        try {
+            // 12 000 tokens in and 800 out at $2 / $10 per million: 0.024 + 0.008 = $0.0320
+            server.expect(requestTo("https://api.anthropic.test/v1/messages")).andRespond(withSuccess(
+                    "{\"content\":[{\"type\":\"text\",\"text\":\"{}\"}],\"stop_reason\":\"end_turn\","
+                            + "\"usage\":{\"input_tokens\":12000,\"output_tokens\":800}}", MediaType.APPLICATION_JSON));
+
+            api.sendFile("S", "U", "application/pdf", "%PDF-1.4 SECRET-NAME".getBytes(), 4000);
+
+            java.util.List<String> messages = logs.list.stream().map(e -> e.getFormattedMessage()).toList();
+            assertThat(messages).anyMatch(m -> m.contains("total cost to read payslip = 0.0320 USD")
+                    && m.contains("inputTokens=12000") && m.contains("outputTokens=800")
+                    && m.contains("claude-sonnet-5-5"));
+            assertThat(String.join(" | ", messages)).doesNotContain("SECRET-NAME");
+        } finally {
+            logger.detachAppender(logs);
+        }
+    }
+
+    @Test
+    void aTextCallDoesNotLogAPayslipCostAndTheCostFollowsTheConfiguredPrices() {
+        assertThat(api.costUsd(12000, 800)).isEqualTo("0.0320");
+        assertThat(api.costUsd(0, 0)).isEqualTo("0.0000");
+        assertThat(api.costUsd(-1, 5)).isEqualTo("unknown");
+        ClaudeMessagesApi haiku = new ClaudeMessagesApi(builder.build(), new ClaudeProperties("k", "claude-haiku-5-5",
+                "https://api.anthropic.test", 1500, 120, new java.math.BigDecimal("0.10"), new java.math.BigDecimal("0.50")));
+        assertThat(haiku.costUsd(1_000_000, 1_000_000)).isEqualTo("0.6000");
     }
 
     @Test

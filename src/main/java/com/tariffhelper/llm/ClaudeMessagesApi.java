@@ -8,6 +8,8 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,7 +46,7 @@ public class ClaudeMessagesApi implements ChatApi {
     /** Sends one user message and returns the joined text blocks of the answer (may be empty). */
     @Override
     public String send(String system, String user, int maxTokens) {
-        return post(system, user, maxTokens, null);
+        return post(system, user, maxTokens, null, false);
     }
 
     @Override
@@ -66,11 +68,27 @@ public class ClaudeMessagesApi implements ChatApi {
         List<Map<String, Object>> content = List.of(
                 Map.of("type", pdf ? "document" : "image", "source", source),
                 Map.of("type", "text", "text", user));
-        return post(system, content, maxTokens, Map.of("effort", "medium"));
+        return post(system, content, maxTokens, Map.of("effort", "medium"), true);
+    }
+
+    /**
+     * What a call cost in US dollars at the configured prices, to 4 decimals, or "unknown" when the answer carried no
+     * token counts. Prompt-cache tokens are not priced separately; the payslip call does not use the cache.
+     */
+    String costUsd(int inputTokens, int outputTokens) {
+        if (inputTokens < 0 || outputTokens < 0) {
+            return "unknown";
+        }
+        BigDecimal million = BigDecimal.valueOf(1_000_000);
+        BigDecimal cost = props.inputUsdPerMillionTokens().multiply(BigDecimal.valueOf(inputTokens))
+                .add(props.outputUsdPerMillionTokens().multiply(BigDecimal.valueOf(outputTokens)))
+                .divide(million, 4, RoundingMode.HALF_UP);
+        return cost.toPlainString();
     }
 
     /** @param user a String (plain text) or a list of content blocks */
-    private String post(String system, Object user, int maxTokens, Map<String, Object> outputConfig) {
+    private String post(String system, Object user, int maxTokens, Map<String, Object> outputConfig,
+                        boolean payslip) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("model", props.model());
         payload.put("max_tokens", maxTokens);
@@ -104,10 +122,15 @@ public class ClaudeMessagesApi implements ChatApi {
         }
 
         JsonNode usage = response.path("usage");
-        log.info("Claude usage: inputTokens={}, outputTokens={}, stopReason={}",
-                usage.path("input_tokens").asInt(-1),
-                usage.path("output_tokens").asInt(-1),
+        int inputTokens = usage.path("input_tokens").asInt(-1);
+        int outputTokens = usage.path("output_tokens").asInt(-1);
+        log.info("Claude usage: inputTokens={}, outputTokens={}, stopReason={}", inputTokens, outputTokens,
                 response.path("stop_reason").asText("unknown"));
+        if (payslip) {
+            // Tokens and money only, never anything from the payslip. Output tokens include the model's thinking.
+            log.info("Payslip reading cost: model={}, inputTokens={}, outputTokens={}, total cost to read payslip = {} USD",
+                    props.model(), inputTokens, outputTokens, costUsd(inputTokens, outputTokens));
+        }
 
         StringBuilder text = new StringBuilder();
         for (JsonNode block : response.path("content")) {

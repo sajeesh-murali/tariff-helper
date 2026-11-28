@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class LlmConfigTest {
 
     private static final ClaudeProperties CLAUDE_NO_KEY =
-            new ClaudeProperties("", "m", "https://api.anthropic.com", 1000, 5);
+            new ClaudeProperties("", "m", "https://api.anthropic.com", 1000, 5, new java.math.BigDecimal("2.00"), new java.math.BigDecimal("10.00"));
     private static final OpenAiProperties OPENAI_NO_KEY =
             new OpenAiProperties("", "m", "https://api.openai.com", 1000, 5);
 
