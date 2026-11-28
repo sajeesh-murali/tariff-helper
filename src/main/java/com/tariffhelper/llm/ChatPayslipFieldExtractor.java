@@ -48,13 +48,16 @@ public class ChatPayslipFieldExtractor implements PayslipFieldExtractor {
     private static final Pattern CODE_FENCE = Pattern.compile("^```(?:json)?\\s*(.*?)\\s*```$", Pattern.DOTALL);
     private static final Pattern STILLINGSKODE = Pattern.compile("^\\d{1,7}$");
     private static final Pattern YEAR_MONTH = Pattern.compile("^\\d{4}-\\d{2}$");
+    private static final Pattern DECIMAL_TEXT = Pattern.compile("^\\d{1,8}([.,]\\d{1,2}0*)?$");
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
     private static final Pattern FORM_TEXT = Pattern.compile(FormText.REGEX);
 
     private final ChatApi api;
     private final PromptBuilder prompts;
     private final AgreementRepository agreements;
     private final ObjectMapper mapper = new ObjectMapper()
-            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
 
     public ChatPayslipFieldExtractor(ChatApi api, PromptBuilder prompts, AgreementRepository agreements) {
         this.api = api;
@@ -96,12 +99,12 @@ public class ChatPayslipFieldExtractor implements PayslipFieldExtractor {
         if (json == null || !json.isObject()) {
             return rejected("not a JSON object");
         }
-        Integer percent = integer("positionPercent", json.get("positionPercent"), 0, 100);
+        BigDecimal percent = percent(json.get("positionPercent"));
         BigDecimal annual = wholeNumber("annualSalaryFullTime", json.get("annualSalaryFullTime"),
                 1, MAX_ANNUAL_SALARY);
         boolean calculated = false;
         // A 0 % position is paid by the hour: any monthly figure is a sum of hours worked, never a salary to scale up.
-        if (annual == null && !Integer.valueOf(0).equals(percent)) {
+        if (annual == null && (percent == null || percent.signum() != 0)) {
             annual = yearlyFromMonthly(json.get("monthlySalaryFullTime"), json.get("monthlySalaryPaid"), percent);
             calculated = annual != null;
         }
@@ -125,16 +128,15 @@ public class ChatPayslipFieldExtractor implements PayslipFieldExtractor {
      * figure times 12; otherwise the monthly amount paid for the person's own position, divided by the position
      * percentage to get the full-time month, times 12. Without a percentage of 1 to 100 nothing is guessed.
      */
-    private static BigDecimal yearlyFromMonthly(JsonNode fullTimeNode, JsonNode paidNode, Integer percent) {
-        BigDecimal fullTime = wholeNumber("monthlySalaryFullTime", fullTimeNode, 1, MAX_ANNUAL_SALARY);
+    private static BigDecimal yearlyFromMonthly(JsonNode fullTimeNode, JsonNode paidNode, BigDecimal percent) {
+        BigDecimal fullTime = amountWithOre("monthlySalaryFullTime", fullTimeNode);
         BigDecimal monthFullTime = fullTime;
         if (monthFullTime == null) {
-            BigDecimal paid = wholeNumber("monthlySalaryPaid", paidNode, 1, MAX_ANNUAL_SALARY);
-            if (paid == null || percent == null || percent < 1) {
+            BigDecimal paid = amountWithOre("monthlySalaryPaid", paidNode);
+            if (paid == null || percent == null || percent.compareTo(BigDecimal.ONE) < 0) {
                 return null;
             }
-            monthFullTime = paid.multiply(BigDecimal.valueOf(100)).divide(BigDecimal.valueOf(percent), 6,
-                    RoundingMode.HALF_UP);
+            monthFullTime = paid.multiply(BigDecimal.valueOf(100)).divide(percent, 6, RoundingMode.HALF_UP);
         }
         BigDecimal yearly = monthFullTime.multiply(BigDecimal.valueOf(12)).setScale(0, RoundingMode.HALF_UP);
         if (yearly.longValue() < MIN_CALCULATED_ANNUAL_SALARY || yearly.longValue() > MAX_ANNUAL_SALARY) {
@@ -173,6 +175,46 @@ public class ChatPayslipFieldExtractor implements PayslipFieldExtractor {
         }
         long amount = Long.parseLong(value);
         return amount >= min && amount <= max ? BigDecimal.valueOf(amount) : skipped(field);
+    }
+
+    /** The position percentage, 0 to 100 with up to two decimals ("91,62" on the payslip). */
+    private static BigDecimal percent(JsonNode node) {
+        if (node == null || node.isNull()) {
+            return null;
+        }
+        BigDecimal value = twoDecimals(node);
+        return value != null && value.compareTo(HUNDRED) <= 0 ? value : skipped("positionPercent");
+    }
+
+    /** A monthly amount in NOK, with the øre when they are printed. */
+    private static BigDecimal amountWithOre(String field, JsonNode node) {
+        if (node == null || node.isNull()) {
+            return null;
+        }
+        BigDecimal value = twoDecimals(node);
+        return value != null && value.compareTo(BigDecimal.ONE) >= 0
+                && value.compareTo(BigDecimal.valueOf(MAX_ANNUAL_SALARY)) <= 0 ? value : skipped(field);
+    }
+
+    /**
+     * A number, or a string of digits with a comma or a point, that is not negative and has at most two decimals;
+     * otherwise null. Zeros at the end are dropped, so 80.00 is 80.
+     */
+    private static BigDecimal twoDecimals(JsonNode node) {
+        BigDecimal value;
+        if (node.isNumber()) {
+            value = node.decimalValue();
+        } else if (node.isTextual() && DECIMAL_TEXT.matcher(node.asText().strip()).matches()) {
+            value = new BigDecimal(node.asText().strip().replace(',', '.'));
+        } else {
+            return null;
+        }
+        value = value.stripTrailingZeros();
+        if (value.signum() < 0 || value.scale() > 2) {
+            return null;
+        }
+        // Never a negative scale: 100 must be written as 100, not 1E+2.
+        return value.scale() < 0 ? value.setScale(0) : value;
     }
 
     private static YearMonth ansiennitetsdato(JsonNode node) {

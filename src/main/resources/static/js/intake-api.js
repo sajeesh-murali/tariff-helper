@@ -316,7 +316,7 @@ function applyPayslip(p) {
   intake.employer = p.employerName || '';
   intake.job = p.jobTitle || '';
   // A percentage that was not found stays empty: a made-up 100 would give a wrong estimate without the person noticing.
-  intake.percent = p.positionPercent ?? '';
+  intake.percent = p.positionPercent != null ? String(p.positionPercent).replace('.', ',') : '';
   intake.salary = p.annualSalaryFullTime != null ? String(p.annualSalaryFullTime) : '';
   intake.ansiennitetsdato = p.ansiennitetsdato || '';
   intake.stillingskode = p.stillingskode || '';
@@ -398,7 +398,7 @@ function intakeConfirm() {
     + field('employer', 'Arbeidsgiver', 'text', 'maxlength="100"', true)
     + field('job', 'Stilling', 'text', 'maxlength="60"', true)
     + field('salary', 'Årslønn i 100 % stilling, før skatt (kan stå tom hvis stillingsprosent er 0)', 'number', 'min="1" max="5000000" step="any"')
-    + field('percent', 'Stillingsprosent (0 hvis du er tilkallingsvikar uten fast stilling)', 'number', 'min="0" max="100" step="1"', true)
+    + field('percent', 'Stillingsprosent (0 hvis du er tilkallingsvikar uten fast stilling)', 'text', 'maxlength="6" inputmode="decimal"', true)
     + agreementSelect()
     + jobCategorySelect()
     + field('ansiennitetsdato', 'Ansiennitetsdato på lønnsslippen (valgfritt)', 'month', `min="1950-01" max="${CUR_YM}"`)
@@ -411,10 +411,16 @@ function intakeConfirm() {
     + `<button type="button" class="textbtn" onclick="go(0)">Til forsiden</button></div></form></section>`;
 }
 
+/** The position percentage as a number, written with a comma or a point and up to two decimals; NaN otherwise. */
+function percentValue(v) {
+  const text = String(v).trim();
+  return /^\d{1,3}([.,]\d{1,2})?$/.test(text) ? Number(text.replace(',', '.')) : NaN;
+}
+
 function confirmIntake() {
   intake.error = '';
   const ag = agreementById(intake.agreementId);
-  const pct = Number(intake.percent);
+  const pct = percentValue(intake.percent);
   const salary = Number(intake.salary);
   const sent = (v) => String(v).trim();
   if (ag && ag.status === 'placeholder') {
@@ -429,8 +435,8 @@ function confirmIntake() {
     intake.error = 'Fyll inn stilling.';
   } else if (!intake.jobCategory && sent(intake.job) && !FORM_TEXT.test(sent(intake.job))) {
     intake.error = 'Stilling kan bare inneholde bokstaver, tall, mellomrom og . , & ( ) / \' -';
-  } else if (String(intake.percent).trim() === '' || !Number.isInteger(pct) || pct < 0 || pct > 100) {
-    intake.error = 'Stillingsprosent må være et heltall mellom 0 og 100.';
+  } else if (Number.isNaN(pct) || pct > 100) {
+    intake.error = 'Stillingsprosent må være et tall mellom 0 og 100, med høyst to desimaler.';
   } else if (pct > 0 && (intake.salary === '' || !Number.isFinite(salary) || salary <= 0 || salary > 5000000)) {
     intake.error = 'Oppgi årslønn i 100 % stilling (et positivt beløp).';
   } else if (intake.ansiennitetsdato && !(validMonth(intake.ansiennitetsdato) && intake.ansiennitetsdato >= '1950-01')) {
@@ -603,7 +609,7 @@ function submitScreening() {
 /** The request body for POST /api/estimates. Payslip values are sent only as the estimate API accepts them. */
 function buildEstimate() {
   const s = S();
-  const pct = Number(intake.percent);
+  const pct = percentValue(intake.percent);
   const body = { positionPercent: pct, experiences: [] };
   // Without a fixed position (0%) there is no salary to compare with; the server then shows the full-time pay only.
   if (pct > 0) body.currentAnnualSalary = Math.round(Number(intake.salary) * pct / 100);
@@ -680,7 +686,7 @@ async function submitEstimate() {
 
 function toResult(data) {
   if (!data.differenceFromCurrent) return { kind: 'reference', monthly: 0, api: data };
-  const pct = Number(intake.percent) / 100;
+  const pct = percentValue(intake.percent) / 100;
   const min = Number(data.differenceFromCurrent.min);
   const max = Number(data.differenceFromCurrent.max);
   const kind = min > 0 ? 'potential' : max > 0 ? 'possible' : 'none';
@@ -802,7 +808,7 @@ function referenceCard(d) {
 function resultCard(r) {
   const d = r.api;
   if (r.kind === 'reference') return referenceCard(d);
-  const pct = Number(intake.percent) / 100;
+  const pct = percentValue(intake.percent) / 100;
   const diffMin = Number(d.differenceFromCurrent.min);
   const diffMax = Number(d.differenceFromCurrent.max);
   const cv = d.creditedVsCounted;

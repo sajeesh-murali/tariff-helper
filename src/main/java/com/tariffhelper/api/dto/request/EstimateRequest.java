@@ -2,6 +2,9 @@ package com.tariffhelper.api.dto.request;
 import com.tariffhelper.api.FormText;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -16,7 +19,7 @@ import java.util.List;
 /**
  * The web form.
  *
- * positionPercent and currentAnnualSalary describe the person's CURRENT job: the salary is what they
+ * positionPercent (up to two decimals, as payslips print it) and currentAnnualSalary describe the person's CURRENT job: the salary is what they
  * actually earn per year at that percentage. The application converts it to a full-time figure.
  * Both are optional. A person without a fixed position (for example a tilkallingsvikar, 0% or no percentage) or
  * without a known salary gets the agreement's full-time pay for the counted seniority, with no comparison.
@@ -30,7 +33,7 @@ import java.util.List;
 public record EstimateRequest(
         @Size(max = 40) String agreementId,
         @Size(max = 60) String jobCategory,
-        @Min(0) @Max(100) Integer positionPercent,
+        @DecimalMin("0") @DecimalMax("100") @Digits(integer = 3, fraction = 2) BigDecimal positionPercent,
         @Positive @Max(5_000_000) BigDecimal currentAnnualSalary,
         @NotNull @Size(max = 30) List<@Valid @NotNull ExperienceDto> experiences,
         @Size(min = 2, max = 100) @Pattern(regexp = FormText.REGEX, message = FormText.MESSAGE) String employerName,
@@ -42,7 +45,7 @@ public record EstimateRequest(
         @Valid ScreeningDto screening) {
 
     /** The form without the screening answers. */
-    public EstimateRequest(String agreementId, String jobCategory, Integer positionPercent,
+    public EstimateRequest(String agreementId, String jobCategory, BigDecimal positionPercent,
                            BigDecimal currentAnnualSalary, List<ExperienceDto> experiences,
                            String employerName, String jobTitle, String stillingskode, Integer lonnstrinn,
                            YearMonth ansiennitetsdato) {
@@ -51,7 +54,7 @@ public record EstimateRequest(
     }
 
     /** The original form without employer, payslip or screening fields. */
-    public EstimateRequest(String agreementId, String jobCategory, Integer positionPercent,
+    public EstimateRequest(String agreementId, String jobCategory, BigDecimal positionPercent,
                            BigDecimal currentAnnualSalary, List<ExperienceDto> experiences) {
         this(agreementId, jobCategory, positionPercent, currentAnnualSalary, experiences,
                 null, null, null, null, null, null);

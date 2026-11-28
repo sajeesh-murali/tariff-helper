@@ -37,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class PayslipApiIntegrationTest {
 
     private static final PayslipReading READING = new PayslipReading(
-            new PayslipFields("7936", 45, YearMonth.of(2015, 8), "Oslo kommune", "Sykepleier", 80,
+            new PayslipFields("7936", 45, YearMonth.of(2015, 8), "Oslo kommune", "Sykepleier", java.math.BigDecimal.valueOf(80),
                     BigDecimal.valueOf(612300)),
             false, "oslo-kommune", ConfidenceLevel.HIGH, "nurse");
 

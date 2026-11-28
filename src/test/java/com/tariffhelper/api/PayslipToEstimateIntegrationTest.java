@@ -50,7 +50,7 @@ class PayslipToEstimateIntegrationTest {
 
     /** What the model would read from the sample PDF, after the code checked every value. */
     private static final PayslipReading SAMPLE_READING = new PayslipReading(
-            new PayslipFields("58", 26, YearMonth.of(2023, 8), "Oslo kommune", "Sykepleier", 100,
+            new PayslipFields("58", 26, YearMonth.of(2023, 8), "Oslo kommune", "Sykepleier", java.math.BigDecimal.valueOf(100),
                     BigDecimal.valueOf(576000)),
             false, "oslo-kommune", ConfidenceLevel.HIGH, "nurse");
 

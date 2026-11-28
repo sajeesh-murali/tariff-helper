@@ -50,7 +50,7 @@ class ChatPayslipFieldExtractorTest {
         assertThat(reading.fields().employerName()).isEqualTo("Oslo kommune");
         assertThat(reading.fields().jobTitle()).isEqualTo("Sykepleier");
         assertThat(reading.fields().annualSalaryFullTime()).isEqualByComparingTo("612300");
-        assertThat(reading.fields().positionPercent()).isEqualTo(80);
+        assertThat(reading.fields().positionPercent()).isEqualByComparingTo("80");
         assertThat(reading.fields().ansiennitetsdato()).isEqualTo(YearMonth.of(2015, 8));
         assertThat(reading.fields().lonnstrinn()).isEqualTo(45);
         assertThat(reading.fields().stillingskode()).isEqualTo("7936");
@@ -124,7 +124,7 @@ class ChatPayslipFieldExtractorTest {
                 "lonnstrinn", "\"45\""));
 
         assertThat(reading.fields().annualSalaryFullTime()).isEqualByComparingTo("612300");
-        assertThat(reading.fields().positionPercent()).isEqualTo(80);
+        assertThat(reading.fields().positionPercent()).isEqualByComparingTo("80");
         assertThat(reading.fields().lonnstrinn()).isEqualTo(45);
 
         PayslipReading bad = read(json("annualSalaryFullTime", "\"612 300 kr\"", "positionPercent", "\"eighty\"",
@@ -140,6 +140,31 @@ class ChatPayslipFieldExtractorTest {
 
         assertThat(reading.fields().foundCount()).isZero();
         assertThat(read(json("lonnstrinn", "101")).fields().lonnstrinn()).isNull();
+    }
+
+    @Test
+    void aPositionPercentageMayHaveUpToTwoDecimalsWrittenWithAPointOrAComma() {
+        for (String printed : new String[] {"91.62", "\"91.62\"", "\"91,62\"", "91.620"}) {
+            assertThat(read(json("positionPercent", printed)).fields().positionPercent())
+                    .as(printed).isEqualTo(new java.math.BigDecimal("91.62"));
+        }
+        // Written as 100, never as 1E+2.
+        assertThat(read(json("positionPercent", "100.00")).fields().positionPercent().toString()).isEqualTo("100");
+        for (String refused : new String[] {"91.625", "100.01", "-1", "\"91,62 %\"", "true"}) {
+            assertThat(read(json("positionPercent", refused)).fields().positionPercent()).as(refused).isNull();
+        }
+    }
+
+    @Test
+    void aShiftWorkPayslipWithADecimalPercentageAndOreGivesTheExactYearlySalary() {
+        // 34 983,33 a month in a full position is 419 799,96 a year, 419 800 in whole kroner
+        PayslipReading fullTime = read(json("monthlySalaryFullTime", "34983.33", "positionPercent", "91.62"));
+        assertThat(fullTime.fields().annualSalaryFullTime()).isEqualByComparingTo("419800");
+
+        // 32 051,73 paid for 91,62 % is the same full-time month
+        PayslipReading paid = read(json("monthlySalaryPaid", "\"32051,73\"", "positionPercent", "91.62"));
+        assertThat(paid.fields().annualSalaryFullTime()).isEqualByComparingTo("419800");
+        assertThat(paid.fields().currentAnnualSalary()).isEqualByComparingTo("384621");
     }
 
     @Test

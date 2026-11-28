@@ -47,6 +47,6 @@ public final class TestData {
     }
 
     public static EstimateRequest request(int currentAnnualSalary, List<ExperienceDto> experiences) {
-        return new EstimateRequest("ks-hta", "nurse", 100, BigDecimal.valueOf(currentAnnualSalary), experiences);
+        return new EstimateRequest("ks-hta", "nurse", BigDecimal.valueOf(100), BigDecimal.valueOf(currentAnnualSalary), experiences);
     }
 }

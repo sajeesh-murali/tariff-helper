@@ -19,7 +19,7 @@ import java.time.YearMonth;
  *                    from the lønnstrinn, for a 0% position), "notPrinted" (the payslip leaves it out) or "notFound";
  *                    it lets the page say why a field is empty
  */
-public record PayslipResponse(String employerName, String jobTitle, Integer positionPercent,
+public record PayslipResponse(String employerName, String jobTitle, BigDecimal positionPercent,
                               BigDecimal annualSalaryFullTime, BigDecimal currentAnnualSalary,
                               String stillingskode, Integer lonnstrinn, YearMonth ansiennitetsdato,
                               SuggestedAgreement agreement, java.util.Map<String, String> fieldStatus,

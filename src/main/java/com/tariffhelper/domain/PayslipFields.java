@@ -9,10 +9,11 @@ import java.time.YearMonth;
  * it was not found or did not pass the checks. They are only suggestions for the person to confirm; the estimate
  * re-validates whatever is submitted.
  *
+ * @param positionPercent      0 to 100 with up to two decimals, for example 91.62
  * @param annualSalaryFullTime the "annual salary in a 100 % position before tax" exactly as printed, whole NOK
  */
 public record PayslipFields(String stillingskode, Integer lonnstrinn, YearMonth ansiennitetsdato,
-                            String employerName, String jobTitle, Integer positionPercent,
+                            String employerName, String jobTitle, BigDecimal positionPercent,
                             BigDecimal annualSalaryFullTime) {
 
     public static PayslipFields empty() {
@@ -24,7 +25,7 @@ public record PayslipFields(String stillingskode, Integer lonnstrinn, YearMonth 
         if (annualSalaryFullTime == null || positionPercent == null) {
             return null;
         }
-        return annualSalaryFullTime.multiply(BigDecimal.valueOf(positionPercent))
+        return annualSalaryFullTime.multiply(positionPercent)
                 .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
     }
 

@@ -85,7 +85,7 @@ public class PayslipService {
                 .flatMap(top -> agreements.findById(top.agreementId())).orElse(null);
         // A 0% position (called in when needed) has no yearly salary on the slip; the agreement's pay table gives it.
         if (agreement != null && fields.annualSalaryFullTime() == null && fields.lonnstrinn() != null
-                && Integer.valueOf(0).equals(fields.positionPercent())) {
+                && fields.positionPercent() != null && fields.positionPercent().signum() == 0) {
             Optional<Integer> fromTable = agreement.annualSalaryForStep(fields.lonnstrinn());
             if (fromTable.isPresent()) {
                 fields = fields.withAnnualSalaryFullTime(BigDecimal.valueOf(fromTable.get()));

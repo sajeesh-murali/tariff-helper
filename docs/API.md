@@ -100,7 +100,7 @@ See `requests/sample-estimate.json` and `requests/sample-estimate-employer.json`
 |---|---|---|
 | `agreementId` | no | Max 40 characters. An id from `GET /api/agreements` (the page passes the one from Step 1). If omitted, `employerName` is required and the agreement is suggested from it. |
 | `jobCategory` | no | Max 60 characters. An id from that agreement's `jobCategories`. If omitted it is derived (see below). |
-| `positionPercent` | yes | Integer 1 to 100. The person's **current** position percentage. |
+| `positionPercent` | no | 0 to 100 with up to two decimals (for example 91.62). The person's **current** position percentage. With 0 or no value there is no comparison. |
 | `currentAnnualSalary` | yes | Greater than 0, at most 5,000,000. What the person actually earns per year at `positionPercent`. The app converts it to full time. |
 | `experiences` | yes | List of 0 to 30 entries (below). |
 | `employerName` | conditional | 2 to 100 characters, same character whitelist as the payslip employer name. Required when `agreementId` is missing. |
@@ -371,7 +371,7 @@ The payslip is sent whole to Claude Sonnet (`CLAUDE_MODEL`, default `claude-sonn
    with one JSON object.
 3. **Check** (`ChatPayslipFieldExtractor`). Each value is accepted only if it passes its own check, otherwise it is
    dropped. `employerName` 2 to 100 and `jobTitle` 2 to 60 characters from the estimate form's character whitelist;
-   `positionPercent` 0 to 100; `lonnstrinn` 1 to 100; `annualSalaryFullTime` 1 to 5,000,000 whole NOK; `stillingskode` up
+   `positionPercent` 0 to 100 with up to two decimals; `lonnstrinn` 1 to 100; `annualSalaryFullTime` 1 to 5,000,000 whole NOK; `stillingskode` up
    to 7 digits; `ansiennitetsdato` as `yyyy-MM` between 1950-01 and now. The agreement must be an id from the agreement
    files, and the job category must belong to that agreement.
 4. **Calculate** (code, not the model). With no yearly salary, a full-time monthly salary times 12 is used; otherwise the

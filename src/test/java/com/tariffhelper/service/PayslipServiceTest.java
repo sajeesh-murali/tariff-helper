@@ -29,7 +29,7 @@ import static org.mockito.Mockito.when;
 class PayslipServiceTest {
 
     private static final PayslipFields FULL = new PayslipFields("7936", 45, YearMonth.of(2015, 8),
-            "Oslo kommune", "Sykepleier", 80, BigDecimal.valueOf(612300));
+            "Oslo kommune", "Sykepleier", BigDecimal.valueOf(80), BigDecimal.valueOf(612300));
 
     private final PayslipFieldExtractor extractor = mock(PayslipFieldExtractor.class);
     private final AgreementSuggestionService suggestions = mock(AgreementSuggestionService.class);
@@ -63,7 +63,7 @@ class PayslipServiceTest {
 
     @Test
     void everyValueTheModelReadIsMarkedAsReadAndTheRestAsNotFound() {
-        PayslipFields partial = new PayslipFields(null, 45, null, "Oslo kommune", null, 80, null);
+        PayslipFields partial = new PayslipFields(null, 45, null, "Oslo kommune", null, BigDecimal.valueOf(80), null);
 
         PayslipService.Result result = parse(reading(partial, null, null));
 
@@ -125,7 +125,7 @@ class PayslipServiceTest {
 
     @Test
     void noAgreementWhenNeitherTheModelNorTheEmployerNameGivesOne() {
-        PayslipFields noEmployer = new PayslipFields(null, 45, null, null, null, 80, null);
+        PayslipFields noEmployer = new PayslipFields(null, 45, null, null, null, BigDecimal.valueOf(80), null);
 
         PayslipService.Result result = parse(reading(noEmployer, null, null));
 
@@ -136,7 +136,7 @@ class PayslipServiceTest {
 
     @Test
     void aZeroPercentPositionInOsloGetsItsFullTimeSalaryFromTheLonnstrinnTable() {
-        PayslipFields zero = new PayslipFields("58", 31, YearMonth.of(2020, 1), "Oslo kommune", "Sykepleier", 0, null);
+        PayslipFields zero = new PayslipFields("58", 31, YearMonth.of(2020, 1), "Oslo kommune", "Sykepleier", BigDecimal.valueOf(0), null);
 
         PayslipService.Result result = parse(reading(zero, "oslo-kommune", "nurse"));
 
@@ -146,9 +146,9 @@ class PayslipServiceTest {
 
     @Test
     void theTableIsNotUsedAbovezeroPercentWithoutAStepOrWhenASalaryIsPrinted() {
-        PayslipFields sixty = new PayslipFields("58", 31, null, "Oslo kommune", "Sykepleier", 60, null);
-        PayslipFields noStep = new PayslipFields("58", null, null, "Oslo kommune", "Sykepleier", 0, null);
-        PayslipFields printed = new PayslipFields("58", 31, null, "Oslo kommune", "Sykepleier", 0,
+        PayslipFields sixty = new PayslipFields("58", 31, null, "Oslo kommune", "Sykepleier", BigDecimal.valueOf(60), null);
+        PayslipFields noStep = new PayslipFields("58", null, null, "Oslo kommune", "Sykepleier", BigDecimal.valueOf(0), null);
+        PayslipFields printed = new PayslipFields("58", 31, null, "Oslo kommune", "Sykepleier", BigDecimal.valueOf(0),
                 BigDecimal.valueOf(612300));
 
         assertThat(parse(reading(sixty, "oslo-kommune", "nurse")).fields().annualSalaryFullTime()).isNull();
@@ -160,7 +160,7 @@ class PayslipServiceTest {
 
     @Test
     void theTableIsOnlyUsedForAnAgreementThatHasOne() {
-        PayslipFields zero = new PayslipFields("58", 31, null, "Bergen kommune", "Sykepleier", 0, null);
+        PayslipFields zero = new PayslipFields("58", 31, null, "Bergen kommune", "Sykepleier", BigDecimal.valueOf(0), null);
 
         assertThat(parse(reading(zero, "ks-hta", "nurse")).fields().annualSalaryFullTime()).isNull();
     }

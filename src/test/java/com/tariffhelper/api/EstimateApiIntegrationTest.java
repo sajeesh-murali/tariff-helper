@@ -144,6 +144,21 @@ class EstimateApiIntegrationTest {
                 .andExpect(jsonPath("$.differenceFromCurrent.min").value(-54600));
     }
 
+    @Test
+    void aDecimalPositionPercentageIsUsedExactlyAndMoreThanTwoDecimalsAreRefused() throws Exception {
+        // 384 621 at 91.62 % is 419 800 in a full position (at a rounded 92 % it would be 418 066).
+        String period = experience("public_service", null, "2018-03", "2020-06");
+        postEstimate("{\"agreementId\":\"ks-hta\",\"jobCategory\":\"nurse\",\"positionPercent\":91.62,"
+                + "\"currentAnnualSalary\":384621,\"experiences\":[" + period + "]}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentFullTimeSalary").value(419800));
+
+        postEstimate("{\"agreementId\":\"ks-hta\",\"jobCategory\":\"nurse\",\"positionPercent\":91.625,"
+                + "\"currentAnnualSalary\":384621,\"experiences\":[" + period + "]}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.positionPercent").exists());
+    }
+
     // ---- no fixed position (for example a tilkallingsvikar) ----
 
     private static String noPosition(String agreementId, String fields) {

@@ -62,6 +62,8 @@ public class PromptBuilder {
             yearly salary from them.
             - Where a field says "whole number", write digits only: no spaces, no thousands separators, no decimals, \
             no currency sign. "612 300,00" becomes 612300.
+            - Where a field says "decimal number", keep the decimals, at most two, written with a point and without \
+            spaces or thousands separators. "34 983,33" becomes 34983.33.
 
             Fields to extract (JSON key, what to look for, required format):
             1. employerName (Arbeidsgiver; also Arb.giver, Virksomhet, or the organisation named in the letterhead). \
@@ -75,15 +77,15 @@ public class PromptBuilder {
             Do not adjust it for the position percentage. If the payslip prints a yearly salary only for the \
             person's own part-time percentage, use null.
             4. monthlySalaryFullTime (the monthly salary for a full position, often the basis column "Grunnlag", \
-            "Ant/Gr.lag" or "Månedslønn 100 %"). Whole number in NOK, or null. Fill it only when no yearly salary \
+            "Ant/Gr.lag" or "Månedslønn 100 %"). Decimal number in NOK, or null. Fill it only when no yearly salary \
             is printed.
             5. monthlySalaryPaid (Månedslønn, Fast månedslønn, Fastlønn, Mnd.lønn, Lønn pr. måned: the monthly \
-            amount actually paid for the person's own position). Whole number in NOK, or null. Fill it only when \
+            amount actually paid for the person's own position). Decimal number in NOK, or null. Fill it only when \
             no yearly salary is printed.
             For a person paid by the hour (Timelønn) or with 0 %, both monthly fields are null: sums of hours or \
             supplements, "Skattetrekkgrunnlag" and year-to-date totals are not a monthly salary.
-            6. positionPercent (Stillingsprosent; also Stillingsandel, St-%, Stl.%, Stl.pst, Stilling %). Whole \
-            number from 0 to 100. Use 0 only when the payslip shows 0 % (for example a tilkallingsvikar without a \
+            6. positionPercent (Stillingsprosent; also Stillingsandel, St-%, Stl.%, Stl.pst, Stilling %). Decimal \
+            number from 0 to 100, exactly as printed and never rounded: "91,62" becomes 91.62. Use 0 only when the payslip shows 0 % (for example a tilkallingsvikar without a \
             fixed position). Use null when no percentage is printed.
             7. ansiennitetsdato (Ansiennitetsdato; also Ansiennitet, Ans.dato, Ans.dt, Ansiennitet fra, Registrert ansiennitet). \
             Write it as yyyy-MM. Payslips usually print dd.MM.yyyy: keep only the year and the month, so \
@@ -113,8 +115,8 @@ public class PromptBuilder {
             number, phone number or any other personal information.
             3. Reply with one JSON object only, no other text and no code fence, in exactly this form:
             {"employerName": "<text or null>", "jobTitle": "<text or null>", \
-            "annualSalaryFullTime": <whole number or null>, "monthlySalaryFullTime": <whole number or null>, \
-            "monthlySalaryPaid": <whole number or null>, "positionPercent": <whole number 0-100 or null>, \
+            "annualSalaryFullTime": <whole number or null>, "monthlySalaryFullTime": <decimal number or null>, \
+            "monthlySalaryPaid": <decimal number or null>, "positionPercent": <decimal number 0-100 or null>, \
             "ansiennitetsdato": "<yyyy-MM or null>", "lonnstrinn": <whole number 1-100 or null>, \
             "stillingskode": "<digits or null>", "agreementId": "<id or unknown>", \
             "agreementConfidence": "<high|medium|low>", "jobCategory": "<id or null>"}

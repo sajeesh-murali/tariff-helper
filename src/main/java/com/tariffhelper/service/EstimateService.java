@@ -109,14 +109,14 @@ public class EstimateService {
 
         // Pay is compared at 100%: a 50% position earns half of the full-time figure.
         // Without a fixed position (0% or missing) or without a salary there is nothing to compare with.
-        boolean comparable = request.positionPercent() != null && request.positionPercent() > 0
+        boolean comparable = request.positionPercent() != null && request.positionPercent().signum() > 0
                 && request.currentAnnualSalary() != null;
         BigDecimal currentFullTime = null;
         SalaryRange difference = null;
         if (comparable) {
             currentFullTime = request.currentAnnualSalary()
                     .multiply(HUNDRED)
-                    .divide(BigDecimal.valueOf(request.positionPercent()), 0, RoundingMode.HALF_UP);
+                    .divide(request.positionPercent(), 0, RoundingMode.HALF_UP);
             difference = new SalaryRange(
                     minimum.min().subtract(currentFullTime),
                     minimum.max().subtract(currentFullTime));
