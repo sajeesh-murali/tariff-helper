@@ -12,6 +12,7 @@ import com.tariffhelper.llm.LlmProperties;
 import com.tariffhelper.llm.LlmProvider;
 import com.tariffhelper.llm.OpenAiChatApi;
 import com.tariffhelper.llm.OpenAiProperties;
+import com.tariffhelper.llm.OpenRouterChatApi;
 import com.tariffhelper.llm.PayslipFieldExtractor;
 import com.tariffhelper.llm.PromptBuilder;
 import com.tariffhelper.llm.StubAgreementSuggester;
@@ -72,10 +73,10 @@ class LlmConfigTest {
     }
 
     @Test
-    void openRouterProviderUsesLlamaModelByDefault() {
+    void openRouterProviderUsesClaudeSonnetByDefault() {
         runner.withPropertyValues("app.llm.provider=openrouter", "app.llm.openrouter.api-key=k").run(context -> {
-            assertThat(context.getBean(ChatApi.class)).isInstanceOf(OpenAiChatApi.class);
-            assertThat(context.getBean(ChatApi.class).model()).isEqualTo("anthropic/claude-haiku-5.5");
+            assertThat(context.getBean(ChatApi.class)).isInstanceOf(OpenRouterChatApi.class);
+            assertThat(context.getBean(ChatApi.class).model()).isEqualTo("anthropic/claude-sonnet-5.5");
         });
     }
 
@@ -123,12 +124,15 @@ class LlmConfigTest {
     }
 
     @Test
-    void onlyTheAnthropicProviderReadsPayslipFiles() {
+    void onlyClaudeReadsPayslipFiles() {
         runner.withPropertyValues("app.llm.provider=stub").run(context ->
                 assertThat(context.getBean(PayslipFieldExtractor.class)).isInstanceOf(StubPayslipFieldExtractor.class));
         runner.withPropertyValues("app.llm.provider=llama").run(context ->
                 assertThat(context.getBean(PayslipFieldExtractor.class)).isInstanceOf(StubPayslipFieldExtractor.class));
         runner.withPropertyValues("app.llm.provider=openrouter", "app.llm.openrouter.api-key=k").run(context ->
+                assertThat(context.getBean(PayslipFieldExtractor.class)).isInstanceOf(ChatPayslipFieldExtractor.class));
+        runner.withPropertyValues("app.llm.provider=openrouter", "app.llm.openrouter.api-key=k",
+                "app.llm.openrouter.model=meta-llama/llama-3.1-8b-instruct").run(context ->
                 assertThat(context.getBean(PayslipFieldExtractor.class)).isInstanceOf(StubPayslipFieldExtractor.class));
         runner.withPropertyValues("app.llm.provider=anthropic", "app.llm.claude.api-key=k").run(context ->
                 assertThat(context.getBean(PayslipFieldExtractor.class)).isInstanceOf(ChatPayslipFieldExtractor.class));

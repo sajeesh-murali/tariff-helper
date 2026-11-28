@@ -46,8 +46,8 @@ app:
   # Comma-separated origins allowed to call the API from a browser, e.g. https://app.example.com. Empty = closed.
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:}
-  # The payslip (PDF or picture) is sent whole to the model, which reads it. Only the ANTHROPIC provider can do that;
-  # with any other provider (or stub) nothing is read and the person fills the form in.
+  # The payslip (PDF or picture) is sent whole to the model, which reads it. Only the ANTHROPIC provider, or OPENROUTER
+  # with a Claude model, can do that; with any other provider (or stub) nothing is read and the person fills the form in.
   # HEIC/HEIF pictures (iPhone) are first turned into PNG on this server with ImageMagick.
   ocr:
     enabled: ${OCR_ENABLED:true}
@@ -55,9 +55,9 @@ app:
     timeout-seconds: ${OCR_TIMEOUT_SECONDS:90}
     max-side: ${OCR_MAX_SIDE:3000}
   llm:
-    # anthropic = Claude Sonnet 5.5 (default); needs the ANTHROPIC_API_KEY environment variable. The only provider
-    #             that reads payslips.
-    # openrouter = OpenRouter, Claude Haiku 5.5 by default; needs the OPENROUTER_API_KEY environment variable
+    # anthropic = Claude Sonnet 5.5 (default); needs the ANTHROPIC_API_KEY environment variable. Reads payslips.
+    # openrouter = OpenRouter, Claude Sonnet 5.5 by default; needs the OPENROUTER_API_KEY environment variable.
+    #             Reads payslips when the model is a Claude model (anthropic/...).
     # llama     = open-source Llama via Ollama or a hosted OpenAI-compatible server
     # openai    = OpenAI; needs the OPENAI_API_KEY environment variable
     # stub      = placeholder result, no external calls
@@ -65,10 +65,11 @@ app:
     openrouter:
       # Never put the key in this file. It is read from the environment.
       api-key: ${OPENROUTER_API_KEY:}
-      model: ${OPENROUTER_MODEL:anthropic/claude-haiku-5.5}
+      model: ${OPENROUTER_MODEL:anthropic/claude-sonnet-5.5}
       base-url: https://openrouter.ai/api
       max-tokens: 1500
-      timeout-seconds: 60
+      # Reading a payslip sends a whole file and lets the model think first.
+      timeout-seconds: 120
     llama:
       # Local default is Ollama (no key). On the web, set LLAMA_BASE_URL to a hosted provider and LLAMA_API_KEY to
       # its key, for example Groq: https://api.groq.com/openai. Leave off /v1: the client adds /v1/chat/completions.

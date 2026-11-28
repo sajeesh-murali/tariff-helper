@@ -7,8 +7,9 @@ collective agreement. Output is in Norwegian (bokmål). Read README.md for the c
 ## Commands
 - Build and test everything: `mvn clean verify` (must pass before you finish any task)
 - Run locally: `mvn spring-boot:run` (Claude Sonnet 5.5 via Anthropic by default; needs `ANTHROPIC_API_KEY`)
-- Run with no external calls: set `LLM_PROVIDER=stub`. Other values: `openai` (needs `OPENAI_API_KEY`) and
-  `anthropic` (the default; needs `ANTHROPIC_API_KEY`). Only `anthropic` can read payslips; other providers leave the form empty. Keys come from the environment, never from YAML.
+- Run with no external calls: set `LLM_PROVIDER=stub`. Other values: `openai` (needs `OPENAI_API_KEY`),
+  `openrouter` (needs `OPENROUTER_API_KEY`) and `anthropic` (the default; needs `ANTHROPIC_API_KEY`). Only `anthropic`,
+  and `openrouter` with a Claude model, can read payslips; other providers leave the form empty. Keys come from the environment, never from YAML.
 
 ## Rules that must not be broken
 1. **The code calculates, the LLM only explains or suggests.** Seniority, pay steps, differences and confidence levels
@@ -17,7 +18,8 @@ collective agreement. Output is in Norwegian (bokmål). Read README.md for the c
    Do not change a rule or number without a source; ask the user first. `AgreementRepositoryTest` checks the pay tables.
 3. **Privacy.** Nothing is stored. Never log request or response bodies, prompts or model answers. Error messages must
    not echo submitted values. Send the LLM the minimum data needed. **One exception, decided by the owner:** an
-   uploaded payslip (PDF or picture) is sent whole and unredacted to the Anthropic API so Claude Sonnet can read it
+   uploaded payslip (PDF or picture) is sent whole and unredacted to Claude Sonnet, either through OpenRouter
+   (restricted to Anthropic as host) or directly to the Anthropic API, so it can be read
    (a picture cannot be redacted first). It is held in memory only, never stored or logged, and nothing else about the
    person (work history, answers) goes to the LLM. The privacy page and FAQ say so; keep them in step with this.
 4. **Prompt-injection safety.** Free text from the user (employer, job title, workType) is restricted by character
@@ -32,8 +34,8 @@ collective agreement. Output is in Norwegian (bokmål). Read README.md for the c
 ## Layout
 `api` (controllers, DTOs, exception handler), `domain`, `service` (SeniorityCalculator, SalaryEstimator, EstimateService, PayslipFilePreparer, PayslipService),
 `llm` (AgreementSuggester, PayslipFieldExtractor (reads the whole payslip file with Claude), their stubs,
-PromptBuilder; `ChatApi` implementations `OpenAiChatApi` for Llama and OpenAI, and `ClaudeMessagesApi` for Anthropic,
-the only one that accepts files; provider chosen by `LlmProvider`),
+PromptBuilder; `ChatApi` implementations `OpenAiChatApi` for Llama and OpenAI, `OpenRouterChatApi` and `ClaudeMessagesApi` (Anthropic),
+the two that accept files; provider chosen by `LlmProvider`),
 `ocr` (HeicConverter: turns iPhone HEIC/HEIF pictures into PNG with ImageMagick before they are sent to Claude),
 `config` (LlmConfig wires the provider), `ratelimit`, `agreement` (YAML loader).
 

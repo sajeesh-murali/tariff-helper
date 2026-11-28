@@ -1,6 +1,6 @@
 package com.tariffhelper.llm;
 
-/** One chat call to a model provider (Anthropic, OpenAI or Llama). Shared by every LLM-backed client. */
+/** One chat call to a model provider (Anthropic, OpenRouter, OpenAI or Llama). Shared by every LLM-backed client. */
 public interface ChatApi {
 
     String model();

@@ -355,7 +355,8 @@ Any value is `null` when it was not found or did not pass the checks (see `field
 
 ### How it works
 The payslip is sent whole to Claude Sonnet (`CLAUDE_MODEL`, default `claude-sonnet-5-5`), which reads it. This needs
-`LLM_PROVIDER=anthropic`; with any other provider, or `stub`, nothing is read and every value is `null`.
+`LLM_PROVIDER=anthropic`, or `LLM_PROVIDER=openrouter` with a Claude model (`OPENROUTER_MODEL`, default
+`anthropic/claude-sonnet-5.5`). With any other provider, or `stub`, nothing is read and every value is `null`.
 
 1. **Prepare** (`PayslipFilePreparer`, in memory). The kind of file comes from its first bytes. A PDF (at most 5 pages) is
    sent as it is; a password-protected PDF is opened with the `password` part and saved without protection first, because
@@ -381,7 +382,8 @@ The payslip is sent whole to Claude Sonnet (`CLAUDE_MODEL`, default `claude-sonn
 5. **Agreement.** The agreement Claude chose is used (`source` `ai`). If it chose none, the agreement is suggested from the
    employer name as described below.
 
-Privacy: the whole payslip, including name, fødselsnummer, address and account number, goes to Anthropic, because a
+Privacy: the whole payslip, including name, fødselsnummer, address and account number, goes to Anthropic (through
+OpenRouter when that is the provider, restricted to Anthropic as host), because a
 picture cannot be redacted first. It is never stored or logged here. If the call fails or the answer is unusable, the
 person gets an empty form and fills it in.
 
@@ -449,6 +451,6 @@ Only the two POST endpoints that can call the LLM are limited. They share one bu
 Nothing is stored. Request and response bodies, prompts and model answers are never logged. Free text (`employerName`,
 `jobTitle`, `workType`) is restricted by a character whitelist and placed in `<user_data>` tags that the system prompt
 treats as data. The payslip values typed into `POST /api/estimates` are never sent to the LLM. An uploaded payslip (PDF or picture)
-is never stored. **It is sent whole to Claude (Anthropic) to be read**, including any name, fødselsnummer, address and
+is never stored. **It is sent whole to Claude (Anthropic), directly or through OpenRouter, to be read**, including any name, fødselsnummer, address and
 account number on it, because a picture cannot be redacted first (section 3). The employer name and job title read from it
 are sent to the LLM again only when Claude chose no agreement.

@@ -16,7 +16,8 @@ is worked out from the payslip.
 **Step 1. Upload the payslip** (`POST /api/payslips/parse`)
 
 - The file (PDF, JPG, PNG, WebP, TIFF, HEIC or HEIF) is handled in memory and never stored. Its type is decided from its
-  first bytes, not its name. **The whole payslip is sent to Claude Sonnet** (`LLM_PROVIDER=anthropic`), which reads it
+  first bytes, not its name. **The whole payslip is sent to Claude Sonnet**, either through OpenRouter
+  (`LLM_PROVIDER=openrouter`) or directly to Anthropic (`LLM_PROVIDER=anthropic`), which reads it
   and returns the employer, job title, position percentage, full-time salary (or the monthly salary), stillingskode,
   lønnstrinn, seniority date and the most probable agreement and job type. Because a picture cannot be redacted first, the
   model sees everything on the payslip, including name and fødselsnummer; the privacy page says so. A password-protected
@@ -24,8 +25,8 @@ is worked out from the payslip.
   Pictures are turned upright and scaled down and sent as JPEG; iPhone HEIC/HEIF pictures are converted first.
   Every value Claude returns is checked in code (range, character whitelist, agreement and job category must be on the
   lists in the agreement files) or dropped. `fieldStatus` says per value whether it was read, calculated or not found.
-  Without `ANTHROPIC_API_KEY` the app does not start; with another provider (or `stub`) nothing is read and the person
-  fills the form in.
+  Without the chosen provider's key the app does not start. With another provider, a non-Claude OpenRouter model or
+  `stub`, nothing is read and the person fills the form in.
 - The code calculates the person's current salary at their own percentage, and the yearly salary when the payslip prints
   only a monthly one (Claude copies the monthly amounts). The AI never produces a salary figure.
 - Claude also chooses the most probable agreement (checked against the list of agreements); if it does not, the agreement is
@@ -260,9 +261,9 @@ mvn spring-boot:run
 | Variable | Default | Meaning |
 |---|---|---|
 | `PORT` | 8080 | HTTP port |
-| `LLM_PROVIDER` | anthropic | `anthropic` (Claude Sonnet 5.5; the only provider that reads payslips), `openrouter`, `llama`, `openai`, or `stub` (no external calls; the form stays empty) |
-| `OPENROUTER_API_KEY` | none | OpenRouter key, required for the default provider. Never commit it. |
-| `OPENROUTER_MODEL` | anthropic/claude-haiku-5.5 | Any model id from openrouter.ai/models |
+| `LLM_PROVIDER` | anthropic | `anthropic` (Claude Sonnet 5.5, reads payslips), `openrouter` (reads payslips with a Claude model), `llama`, `openai`, or `stub` (no external calls; the form stays empty) |
+| `OPENROUTER_API_KEY` | none | OpenRouter key, required when `LLM_PROVIDER=openrouter`. Never commit it. |
+| `OPENROUTER_MODEL` | anthropic/claude-sonnet-5.5 | Any model id from openrouter.ai/models. Payslips are read only with an `anthropic/...` model |
 | `LLAMA_BASE_URL` | http://localhost:11434 | Llama server. For a hosted provider use its OpenAI-compatible base URL without `/v1`, for example `https://api.groq.com/openai` |
 | `LLAMA_API_KEY` | none | Key from the hosted Llama provider. Not needed for local Ollama. Never commit it. |
 | `LLAMA_MODEL` | llama3.1 | Model name as the provider spells it, for example `llama-3.3-70b-versatile` on Groq |
@@ -315,8 +316,10 @@ the model. The limiter is in memory and per instance, so with several instances 
   When the rules cannot match the employer, the employer name and job title (and nothing else) are sent for the agreement suggestion (Step 1).
   Payslip values typed into the estimate (stillingskode, lønnstrinn, ansiennitetsdato) are never sent; only the code's
   conclusion is. **If a payslip (PDF or picture) is uploaded to `POST /api/payslips/parse`, the whole file is sent to
-  Claude (Anthropic)**, unredacted, because a picture cannot be masked first; it can contain name, fødselsnummer, address
-  and account number. It is handled in memory, never stored by this application and never logged. Only the values the
+  Claude (Anthropic)**, directly or through OpenRouter depending on `LLM_PROVIDER`, unredacted, because a picture cannot be masked first; it can contain name, fødselsnummer, address
+  and account number. Through OpenRouter, the request allows only Anthropic as host, with no fallback and only an
+  endpoint that does not collect data; OpenRouter itself still receives the file, so check its logging and retention
+  settings. The page's privacy text describes the OpenRouter setup. It is handled in memory, never stored by this application and never logged. Only the values the
   form needs are used from the answer, each checked in code. See `docs/API.md` section 3.
   Check the provider's data retention and training terms and tell users before a real pilot. With local Ollama,
   nothing leaves your machine.

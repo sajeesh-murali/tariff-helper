@@ -10,6 +10,7 @@ import com.tariffhelper.llm.LlamaProperties;
 import com.tariffhelper.llm.LlmProperties;
 import com.tariffhelper.llm.OpenAiChatApi;
 import com.tariffhelper.llm.OpenAiProperties;
+import com.tariffhelper.llm.OpenRouterChatApi;
 import com.tariffhelper.llm.OpenRouterProperties;
 import com.tariffhelper.llm.ChatPayslipFieldExtractor;
 import com.tariffhelper.llm.PayslipFieldExtractor;
@@ -25,7 +26,6 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 import java.time.Duration;
-import java.util.Map;
 
 /**
  * Picks the model behind the LLM calls (agreement suggestion and payslip reading) from
@@ -57,8 +57,8 @@ public class LlmConfig {
     }
 
     /**
-     * Reads the payslip file itself, so it needs a provider that accepts files (ANTHROPIC). With any other provider,
-     * and with STUB, nothing is read and the person fills the form in.
+     * Reads the payslip file itself, so it needs a provider that accepts files: ANTHROPIC, or OPENROUTER with a Claude
+     * model. With any other provider, and with STUB, nothing is read and the person fills the form in.
      */
     @Bean
     public PayslipFieldExtractor payslipFieldExtractor(ObjectProvider<ChatApi> api, PromptBuilder promptBuilder,
@@ -86,11 +86,7 @@ public class LlmConfig {
 
     ChatApi openRouterApi(OpenRouterProperties props) {
         requireKey(props.apiKey(), "openrouter", "OPENROUTER_API_KEY");
-        // Some models (for example Claude Haiku 5.5) think before answering by default and can use the whole
-        // token limit on that, which leaves an empty answer. The explanation needs no thinking.
-        return new OpenAiChatApi(restClient(props.baseUrl(), props.timeoutSeconds()), "OpenRouter",
-                props.model(), props.apiKey(), props.maxTokens(), "max_tokens",
-                Map.of("reasoning", Map.of("enabled", false)));
+        return new OpenRouterChatApi(restClient(props.baseUrl(), props.timeoutSeconds()), props);
     }
 
     private static void requireKey(String apiKey, String provider, String envVar) {
