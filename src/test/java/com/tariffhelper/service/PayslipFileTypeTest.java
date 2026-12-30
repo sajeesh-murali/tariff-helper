@@ -34,15 +34,4 @@ class PayslipFileTypeTest {
         assertThat(PayslipFileType.detect(new byte[0])).isEqualTo(PayslipFileType.UNKNOWN);
         assertThat(PayslipFileType.detect(null)).isEqualTo(PayslipFileType.UNKNOWN);
     }
-
-    @Test
-    void onlyPicturesAreImages() {
-        assertThat(PayslipFileType.PNG.isImage()).isTrue();
-        assertThat(PayslipFileType.JPEG.isImage()).isTrue();
-        assertThat(PayslipFileType.WEBP.isImage()).isTrue();
-        assertThat(PayslipFileType.TIFF.isImage()).isTrue();
-        assertThat(PayslipFileType.HEIC.isImage()).isTrue();
-        assertThat(PayslipFileType.PDF.isImage()).isFalse();
-        assertThat(PayslipFileType.UNKNOWN.isImage()).isFalse();
-    }
 }

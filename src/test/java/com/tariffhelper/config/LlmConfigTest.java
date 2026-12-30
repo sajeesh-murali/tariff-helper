@@ -8,7 +8,6 @@ import com.tariffhelper.llm.ChatApi;
 import com.tariffhelper.llm.ChatPayslipFieldExtractor;
 import com.tariffhelper.llm.ClaudeMessagesApi;
 import com.tariffhelper.llm.ClaudeProperties;
-import com.tariffhelper.llm.LlamaProperties;
 import com.tariffhelper.llm.LlmProperties;
 import com.tariffhelper.llm.LlmProvider;
 import com.tariffhelper.llm.OpenAiChatApi;

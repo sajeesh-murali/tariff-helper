@@ -126,7 +126,7 @@ See `requests/sample-estimate.json` and `requests/sample-estimate-employer.json`
 | `startDate`, `endDate` | yes | `yyyy-MM`. Both between 1950-01 and the current month. `endDate` must not be before `startDate`. Both months are included. |
 | `country` | yes | 2-letter code, for example `NO`. Informational. |
 | `relevance` | conditional | `related`, `partly_related`, `unrelated`. Required only for `private_service` when the agreement credits private service by relevance (KS) and the job requires education. |
-| `workType` | no | Lowercase letters, digits, underscore, 1 to 60 characters. Context for the explanation only. |
+| `workType` | no | Lowercase letters, digits, underscore, 1 to 60 characters. Sent to the model with the dated history for the seniority assessment. |
 | `positionPercent` | no | 1 to 100. Informational: part-time counts as full time, so it does not change the result. |
 
 The payslip fields (`stillingskode`, `lonnstrinn`, `ansiennitetsdato`) are **never sent to the LLM**. Only the code's
@@ -179,20 +179,26 @@ given both ways would count twice.
    - Not given: `employerName` is required (`400` if both are missing). The agreement suggestion logic (section 3) runs and the
      top suggestion is used. It is flagged `assumed: true` in `agreementSuggestion`. If nothing is suggested the answer is
      `422` with `availableAgreements`.
-3. **Is the agreement modelled?** `status: placeholder` (`staten`, `spekter`) gives `422` with the `unavailableReason`.
+3. **Is the agreement modelled?** `status: placeholder` (`staten`, `spekter`, `nho-helse-481`, `nho-pleie-527`, `spekter-norlandia`, `spekter-omrade-13`, `virke-spesialisthelse`, `virke-utdanning`) gives `422` with the `unavailableReason`.
 4. **Choose the job category.** In this order: the given `jobCategory` (must belong to the agreement, else `400` listing
    the options), then the `stillingskode` (Oslo: 58 nurse, 59/60/61 specialist nurse, 94 clinical nurse), then keywords in
    `jobTitle`. If none works, `400` lists the options. The source is remembered because a derived category lowers confidence.
 5. **Validate experiences.** Dates must be 1950-01 to now. A missing `relevance` where it is required gives `400` naming the
    entry number (`experiences[2].relevance ...`), never the values.
-6. **Count seniority (`SeniorityCalculator`).** Works in whole calendar months:
-   - Each period gets a credit type from its `kind` and the agreement's rules (table below).
-   - A month covered by several periods is counted once, by the strongest type (order: full, possible, paid-not-credited,
-     care, home, home-possible, not credited). Paid work beats care and home work.
-   - Care work and home work are then capped by the agreement's yearly limits, in entry order.
+6. **Count seniority.** Works in whole calendar months.
+   - **Dated periods, assessed by the model.** When there are dated periods, the agreement's register row has a seniority
+     rules text (column O) and a provider is configured, `ChatSeniorityAdvisor` asks the model for the months that
+     count and the months that count only if the employer accepts them. The code rejects the answer if a period gets
+     more months than were entered, if a calendar month would count twice, or if the format is wrong.
+   - **Fallback, `SeniorityCalculator`.** Without a usable answer (stub provider, failed call, rejected answer, no rules
+     text) the code counts the dated periods itself:
+     - Each period gets a credit type from its `kind` and the agreement's rules (table below).
+     - A month covered by several periods is counted once, by the strongest type (order: full, possible,
+       paid-not-credited, care, home, home-possible, not credited). Paid work beats care and home work.
+     - Care work and home work are then capped by the agreement's yearly limits, in entry order.
    - Result: **counted months** (certain) and **possible extra months** (count only if the employer accepts them).
-   - If `screening` has any answer with time, `ScreeningSeniorityCalculator` adds it as described above (the same
-     calculator and rules, with overlap handled as a range when it may exist).
+   - If `screening` has any answer with time, `ScreeningSeniorityCalculator` adds it in code as described above (the same
+     rules, with overlap handled as a range when it may exist).
 7. **Look up minimum pay (`SalaryEstimator`).** `completedYears = months / 12` (rounded down). The step used is the one with
    the largest `fromYears` not above that. This is done twice: for counted months (gives `min`) and for counted plus
    possible months (gives `max`).
@@ -204,11 +210,10 @@ given both ways would count twice.
    - Otherwise `ansiennitetsdato` is used: whole months from that date to now, divided by 12.
    - KS has no step numbers in its ladders yet, so for KS only `ansiennitetsdato` works.
 10. **Confidence (`ConfidenceAssessor`).** Computed in code, see the table below.
-11. **Explanation.** The LLM gets the rules summary and the calculated results and writes `explanation`. It is told not to
-    change any number. With `LLM_PROVIDER=stub` the explanation is a fixed placeholder. If the LLM call fails the whole
-    request returns `502`, because a salary figure without its explanation is not shown.
-12. **Caveats.** The job category note (if any) followed by the agreement's caveats, both fixed text from the YAML file,
-    and the "preliminary estimate" caveat when `screening` was used.
+11. **Caveats.** The job category note (if any) followed by the agreement's caveats, both fixed text from the YAML file,
+    then one caveat saying how the seniority of the dated periods was decided (assessed by the model and checked, or
+    calculated by the code because the model gave no usable answer), and the "preliminary estimate" caveat when
+    `screening` was used.
 
 **How each kind of experience is credited**
 
@@ -267,7 +272,6 @@ All salary figures are annual and for a full-time (100%) position, in NOK.
   "perExperience": [
     { "index": 0, "countedMonths": 47, "possibleExtraMonths": 0, "note": "Public-sector service counts in full." }
   ],
-  "explanation": "...",
   "caveats": ["..."],
   "disclaimer": "This is an estimate, not legal or financial advice. Your employer makes the final decision on seniority and salary.",
   "agreementSuggestion": null,
@@ -290,8 +294,7 @@ All salary figures are annual and for a full-time (100%) position, in NOK.
 | `enteredYears` | Every period the person entered added up: overlap is not removed and no period is left out. For display only; it never changes pay. Each `perExperience` entry has its own `enteredMonths` and a Norwegian `label`. |
 | `estimatedMinimumSalary.min / max` | The agreement's minimum (garantilønn) for `countedYears` and for `countedYearsIfAllAccepted`. Employers may pay more. |
 | `differenceFromCurrent.min / max` | Minimum pay minus current full-time pay. **Positive:** the minimum is above current pay. **Negative:** the person already earns above the minimum. |
-| `perExperience[]` | One entry per submitted period, same order. `index` is the position in the request, `countedMonths` and `possibleExtraMonths` are the months it contributes, `note` is fixed plain-English text saying why (including overlap and limit effects), not model output. |
-| `explanation` | Plain-English text from the LLM. The only field the model writes. |
+| `perExperience[]` | One entry per submitted period, same order. `index` is the position in the request, `countedMonths` and `possibleExtraMonths` are the months it contributes, `note` says why (fixed text from the code, or a short Norwegian note from the model that passed the character whitelist) (including overlap and limit effects), not model output. |
 | `caveats` | Known limits and assumptions for this agreement and job category. |
 | `disclaimer` | Fixed text. |
 | `agreementSuggestion` | `null` when `agreementId` was given. Otherwise `{ agreementId, confidence, source, assumed: true }`: the agreement the estimate is based on, because the person did not choose it. |
@@ -304,9 +307,8 @@ All salary figures are annual and for a full-time (100%) position, in NOK.
 |---|---|
 | `400` | Validation failed (body has `errors`: field name to message), body missing or not valid JSON, neither `agreementId` nor `employerName`, `jobCategory` invalid or not derivable (message lists the options), date out of range, missing `relevance` |
 | `404` | `agreementId` does not exist |
-| `422` | Agreement has no rules yet (`spekter`, `staten`), or no agreement could be determined from `employerName` (body has `availableAgreements`) |
+| `422` | Agreement has no rules yet (a placeholder such as `spekter` or `staten`), or no agreement could be determined from `employerName` (body has `availableAgreements`) |
 | `429` | Rate limit exceeded |
-| `502` | The LLM call failed |
 
 ---
 

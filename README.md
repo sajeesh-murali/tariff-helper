@@ -4,9 +4,11 @@ Helps public-sector workers in Norway check whether their previous work experien
 a higher salary under their collective agreement (tariffavtale).
 
 **Status:** KS (municipalities), Oslo kommune (nurse groups only) and four private agreements (PBL, Virke
-kindergartens, Virke health and social, FUS) are implemented. The state and Spekter are
-researched but **not modelled**: they are listed, and an estimate request returns `422` with the reason (shown in
-`unavailableReason` on `GET /api/agreements`). See "State and Spekter" below.
+kindergartens, Virke health and social, FUS) are implemented. The state, Spekter and six more agreements from the
+tariff register (NHO 481 and 527, Spekter område 13 and Norlandia, Virke spesialisthelse and utdanning) are
+**not modelled**: they exist as placeholders, so a payslip can still show the right tariffavtale, and an estimate
+request returns `422` with the reason (shown in `unavailableReason` on `GET /api/agreements`). See "State and
+Spekter" below.
 
 ## How it works: two steps
 
@@ -38,11 +40,15 @@ is worked out from the payslip.
 
 **Step 2. Estimate** (`POST /api/estimates`)
 
-1. **The code does the numbers.** It counts seniority month by month using the agreement rules, looks up
-   the minimum pay step, converts the person's current pay to a full-time figure, compares with the seniority
-   the payslip shows (if given), and sets the confidence level.
-2. **No model is involved in the estimate.** Nothing is sent to an LLM in this step. A model is only used
-   before it, to suggest the agreement from the employer name (Step 1) and to read a payslip.
+1. **Seniority months.** For the dated work history the model assesses how many months count, against the seniority
+   rules of the agreement (column O of the tariff register); the code checks the answer and falls back to its own
+   month-by-month calculation (`SeniorityCalculator`) when there is no usable answer. Undated total-time answers are
+   always calculated in code.
+2. **The code does the pay.** It looks up the minimum pay step, converts the person's current pay to a full-time
+   figure, compares with the seniority the payslip shows (if given), and sets the confidence level. The model never
+   produces a salary figure.
+3. **One model call in this step** (the seniority assessment). It is skipped with `LLM_PROVIDER=stub`, when there are no
+   dated periods, or when the agreement has no rules text. There is no model-written explanation any more.
 
 The result is a range: *what counts* up to *what counts if the employer accepts the uncertain periods*.
 
@@ -242,7 +248,7 @@ All salary figures are annual, full time. Main fields: `countedYears`, `countedY
 - `creditedVsCounted` (only when payslip values allow it, otherwise null): `creditedYears`, `countedYears`,
   `additionalYears` (counted minus credited, never below zero), `basis` (`lonnstrinn` or `ansiennitetsdato`).
 
-Errors: `400` invalid input, `404` unknown agreement, `422` agreement without rules yet, `429` too many requests, `502` the AI service failed.
+Errors: `400` invalid input, `404` unknown agreement, `422` agreement without rules yet, `429` too many requests, the AI service failing never fails a request: the code's own calculation is used instead.
 
 ## Postman
 
@@ -340,14 +346,21 @@ the model. The limiter is in memory and per instance, so with several instances 
 com.tariffhelper
 ├── api         controllers, request/response types, exception handler
 ├── domain      Agreement, JobCategory, Rules, SalaryStep, results, enums
-├── service     SeniorityCalculator, SalaryEstimator, EstimateService, AgreementMatcher, JobCategoryResolver,
-│               AgreementSuggestionService, CreditedSeniorityCalculator, ConfidenceAssessor
-├── llm         AgreementSuggester, StubAgreementSuggester,
-│               ClaudeAgreementSuggester (agreement suggestion, Step 1), ClaudeMessagesApi (shared HTTP call), PromptBuilder
+├── service     SeniorityCalculator (code fallback), SalaryEstimator, EstimateService, AgreementMatcher,
+│               JobCategoryResolver, AgreementSuggestionService, CreditedSeniorityCalculator, ConfidenceAssessor,
+│               PayslipFilePreparer, PayslipService
+├── llm         ChatApi (ClaudeMessagesApi, OpenRouterChatApi, OpenAiChatApi), PromptBuilder,
+│               ChatPayslipFieldExtractor (reads the payslip and chooses the tariffavtale from the register),
+│               ChatSeniorityAdvisor (assesses seniority months against column O), ChatAgreementSuggester,
+│               and a stub for each
 ├── ocr         HeicConverter (turns iPhone HEIC/HEIF pictures into PNG before they are sent to Claude)
-├── config      LlmConfig (Llama, OpenAI, Claude or stub), WebConfig (rate limiting, CORS)
+├── config      LlmConfig (chooses the provider or the stubs), WebConfig (rate limiting, CORS)
 ├── ratelimit   RateLimiter, RateLimitFilter (429 on POST /api/estimates and /api/payslips/parse)
-└── agreement   loads and validates src/main/resources/agreements/*.yaml
+└── agreement   AgreementRepository (agreements/*.yaml), TariffRegister (register/tariff-avtaler.json)
+```
+
+The register file comes from the sheet "Avtaler" of `tariff_register.xlsm` (columns B to G, and O). Regenerate it with
+`python -I tools/export_tariff_register.py <xlsm> src/main/resources/register/tariff-avtaler.json`.
 ```
 
 ## Known gaps in the Oslo rules (not verified)

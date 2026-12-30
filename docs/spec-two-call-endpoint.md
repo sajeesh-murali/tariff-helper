@@ -4,7 +4,9 @@
 > runs inside `POST /api/payslips/parse`; see `API.md` section 3. The person no longer picks an agreement in the UI: the
 > web page has two steps, upload the payslip (which yields the agreement) and then the estimate. `GET /api/agreements`
 > is kept but not used by the page. In the sections below, "Call 1" is now part of Step 1 and "Call 2" is Step 2.
-> The rest of this spec is unchanged history.
+> The rest of this spec is unchanged history. Since then the payslip is sent whole to Claude, which also chooses the
+> tariffavtale from the tariff register, and the seniority months are assessed by the model against the register's
+> seniority rules (see `API.md` and the README). The statements below about what is never sent to the model are outdated.
 
 Goal: the person may not know which agreement applies. They give an employer name and job title (and optionally a few
 typed-in payslip values). The app suggests the agreement, the code calculates the estimate, and the code computes a

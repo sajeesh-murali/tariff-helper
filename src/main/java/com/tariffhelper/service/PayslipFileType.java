@@ -48,8 +48,4 @@ public enum PayslipFileType {
             default -> false;
         };
     }
-
-    public boolean isImage() {
-        return this != PDF && this != UNKNOWN;
-    }
 }

@@ -4,7 +4,6 @@ import com.tariffhelper.api.ApiExceptions.AgreementNotAvailableException;
 import com.tariffhelper.api.ApiExceptions.AgreementNotDeterminedException;
 import com.tariffhelper.api.ApiExceptions.AgreementNotFoundException;
 import com.tariffhelper.api.ApiExceptions.InvalidRequestException;
-import com.tariffhelper.llm.LlmException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -63,13 +62,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidRequestException.class)
     public ProblemDetail handleInvalid(InvalidRequestException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
-    }
-
-    @ExceptionHandler(LlmException.class)
-    public ProblemDetail handleLlmFailure(LlmException ex) {
-        // The client has already logged the cause (status code only, never content).
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY,
-                "The estimate service is temporarily unavailable. Please try again later.");
     }
 
     @ExceptionHandler(Exception.class)

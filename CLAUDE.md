@@ -37,11 +37,13 @@ collective agreement. Output is in Norwegian (bokmål). Read README.md for the c
 
 ## Layout
 `api` (controllers, DTOs, exception handler), `domain`, `service` (SeniorityCalculator, SalaryEstimator, EstimateService, PayslipFilePreparer, PayslipService),
-`llm` (AgreementSuggester, PayslipFieldExtractor (reads the whole payslip file with Claude), their stubs,
+`llm` (AgreementSuggester, PayslipFieldExtractor (reads the whole payslip file with Claude and chooses the tariffavtale from the tariff register),
+SeniorityAdvisor (ChatSeniorityAdvisor: the model assesses seniority months against column O of the register), their stubs,
 PromptBuilder; `ChatApi` implementations `OpenAiChatApi` for Llama and OpenAI, `OpenRouterChatApi` and `ClaudeMessagesApi` (Anthropic),
 the two that accept files; provider chosen by `LlmProvider`),
 `ocr` (HeicConverter: turns iPhone HEIC/HEIF pictures into PNG with ImageMagick before they are sent to Claude),
-`config` (LlmConfig wires the provider), `ratelimit`, `agreement` (YAML loader).
+`config` (LlmConfig wires the provider), `ratelimit`, `agreement` (YAML loader; TariffRegister loads
+`src/main/resources/register/tariff-avtaler.json`, exported from `tariff_register.xlsm` with `tools/export_tariff_register.py`).
 
 ## Status of agreements
-KS, Oslo kommune (nurse groups) and the private PBL, Virke (kindergartens, health) and FUS agreements are modelled. The state and Spekter return 422 with `unavailableReason`.
+KS, Oslo kommune (nurse groups) and the private PBL, Virke (kindergartens, health) and FUS agreements are modelled. The state, Spekter and six more register rows (NHO 481/527, Spekter område 13 and Norlandia, Virke spesialisthelse and utdanning) are placeholders: they let a payslip show the right tariffavtale, and an estimate returns 422 with `unavailableReason`.

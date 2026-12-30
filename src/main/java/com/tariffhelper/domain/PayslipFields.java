@@ -29,28 +29,10 @@ public record PayslipFields(String stillingskode, Integer lonnstrinn, YearMonth 
                 .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
     }
 
-    /** The same values without the lønnstrinn (it was refused, for example because it is only the alternativ). */
-    public PayslipFields withoutLonnstrinn() {
-        return new PayslipFields(stillingskode, null, ansiennitetsdato, employerName, jobTitle, positionPercent,
-                annualSalaryFullTime);
-    }
-
     /** The same values with this full-time salary (looked up in a pay table, not read from the payslip). */
     public PayslipFields withAnnualSalaryFullTime(BigDecimal salary) {
         return new PayslipFields(stillingskode, lonnstrinn, ansiennitetsdato, employerName, jobTitle, positionPercent,
                 salary);
-    }
-
-    /** Every value that is missing here is taken from the other reading; a value found here is never replaced. */
-    public PayslipFields fillGapsFrom(PayslipFields other) {
-        return new PayslipFields(
-                stillingskode != null ? stillingskode : other.stillingskode,
-                lonnstrinn != null ? lonnstrinn : other.lonnstrinn,
-                ansiennitetsdato != null ? ansiennitetsdato : other.ansiennitetsdato,
-                employerName != null ? employerName : other.employerName,
-                jobTitle != null ? jobTitle : other.jobTitle,
-                positionPercent != null ? positionPercent : other.positionPercent,
-                annualSalaryFullTime != null ? annualSalaryFullTime : other.annualSalaryFullTime);
     }
 
     /** Whether the value with this form name (employerName, jobTitle, ...) is present. */

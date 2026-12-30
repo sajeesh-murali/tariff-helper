@@ -707,10 +707,6 @@ function fmtRange(r) {
   return min === max ? money(min) : money(min) + ' – ' + money(max);
 }
 
-function paragraphs(text) {
-  return String(text || '').split(/\n\s*\n/).map(t => `<p>${esc(t.trim())}</p>`).join('');
-}
-
 // Decorative: the text next to it carries the meaning, so colour is never the only signal.
 // The colour follows the monthly increase (before tax, at the person's position percentage), even though the
 // page headline is now yearly: above 2000 kr/month is above 24 000 kr/year.

@@ -7,8 +7,8 @@ In short:
 
 | Choice | What we do | What we avoid |
 |---|---|---|
-| Who calculates the salary? | Our own program, using fixed rules | Asking an AI to work out the salary |
-| Salary slip | Person types in 3 optional values | Uploading the salary slip itself |
+| Who calculates the salary? | Our own program, using fixed pay tables. The AI only helps to count the months of seniority, and the program checks its answer | Asking an AI to work out the salary |
+| Salary slip | Person uploads it (owner decision); the program checks every value read | Trusting what the AI read without checking |
 | Agreement rules | Stored in our project, with sources | Asking an AI to search for them each time |
 
 ---
@@ -18,9 +18,10 @@ In short:
 **What happens today**
 
 1. The person enters their work history.
-2. Our program counts the years of experience that count under the agreement, month by month.
-3. Our program looks up the minimum pay in the official pay table.
-4. Only then is an AI asked to **explain** the result in plain English. It is told not to change any number.
+2. An AI is given the work history and the seniority rules of the agreement, and decides how many months of each
+   period count. Our program checks the answer (never more months than entered, a month is never counted twice).
+   If the AI gives no usable answer, our program counts the months itself.
+3. Our program looks up the minimum pay in the official pay table. The AI never sees or produces a salary figure.
 
 **Why we do it this way**
 
@@ -33,34 +34,30 @@ In short:
   We cannot test an AI's judgement in the same way.
 - **We can explain it.** For every period of work, the result shows how many months counted and why.
   An AI cannot reliably show its working.
-- **It is cheaper and faster.** The calculation costs nothing to run. The AI is only used for the
-  wording.
+- **It is cheaper and faster.** The pay lookup costs nothing to run. The AI is only used to read the payslip,
+  to choose the tariffavtale and to assess the months of seniority.
 
-**What the AI is good for here:** turning a table of results into a friendly explanation, and
-suggesting which agreement may apply when the employer name is unclear. Even then, its suggestion
-must be one from our own fixed list, or it is ignored.
+**What the AI is good for here:** reading a payslip, choosing the tariffavtale by comparing the payslip with our
+register of agreements, and applying the written seniority rules to a work history. Even then, its tariffavtale
+must be one from our own register, its months are checked by the program, and a wrong or missing answer
+falls back to the program's own calculation.
 
 ---
 
-## 2. Why we do not ask people to upload their salary slip
+## 2. Why the payslip is read by an AI, and how we limit the risk
 
-**What we ask for instead:** up to three optional values from the slip, typed in by the person:
-job code (stillingskode), pay step (lønnstrinn) and seniority date (ansiennitetsdato).
-These are only used to compare "what your employer credits you" with "what the rules say".
+**What changed:** early versions asked the person to type three values from the slip. The owner decided that the
+whole payslip (PDF or picture) is now sent to Claude, so the form fills itself in.
 
-**Why we do it this way**
+**What we do about the risks**
 
-- **A salary slip is very personal.** It holds a name, a national ID number, bank details, tax and
-  pay. We would be responsible for handling all of it.
-- **We only need a few values.** Collecting less data means less that can go wrong.
-- **Nothing is stored.** The app has no database. What the person enters is used to produce the
-  answer and is then gone.
-- **Nothing is sent to the AI.** The three slip values never leave our program. The AI only gets the
-  conclusion, for example: "the employer credits about 3 years; the rules count about 12 years".
-- **Slips look different everywhere.** Reading a slip automatically (a scan or a PDF) can misread a
-  number, and a misread number would silently change the result. A person typing three values
-  can see and correct them.
-- **It builds trust.** People are more willing to try a tool that does not ask for their documents.
+- **A salary slip is very personal.** It holds a name, a national ID number, bank details, tax and pay. It is sent
+  unredacted because a picture cannot be masked first. It is held in memory only, never stored and never logged, and
+  the privacy page says so.
+- **The AI can misread a number.** Every value it returns is checked in code (range, character whitelist, agreement
+  and job type from our own files), and the person checks and corrects the form before anything is calculated.
+- **Nothing else about the person goes with it.** The work history is not sent with the payslip.
+- **Nothing is stored.** The app has no database.
 
 ---
 
@@ -95,8 +92,8 @@ stand behind.
 
 ## The principle behind all three
 
-> **The program calculates. The AI explains.**
-> Anything that decides money comes from checked rules. The AI never produces or changes a salary figure.
+> **The program calculates the pay. The AI reads and assesses, and the program checks it.**
+> Anything that decides money comes from checked rules and pay tables. The AI never produces or changes a salary figure.
 
 The result is a **minimum** pay estimate. Employers may pay more, and the final decision is always
 the employer's.
