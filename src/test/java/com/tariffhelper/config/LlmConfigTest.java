@@ -1,6 +1,7 @@
 package com.tariffhelper.config;
 
 import com.tariffhelper.agreement.AgreementRepository;
+import com.tariffhelper.agreement.TariffRegister;
 import com.tariffhelper.llm.AgreementSuggester;
 import com.tariffhelper.llm.ChatAgreementSuggester;
 import com.tariffhelper.llm.ChatApi;
@@ -45,6 +46,11 @@ class LlmConfigTest {
         @Bean
         AgreementRepository agreementRepository() {
             return new AgreementRepository();
+        }
+
+        @Bean
+        TariffRegister tariffRegister() {
+            return new TariffRegister();
         }
     }
 

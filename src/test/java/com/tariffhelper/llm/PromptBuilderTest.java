@@ -1,6 +1,7 @@
 package com.tariffhelper.llm;
 
 import com.tariffhelper.agreement.AgreementRepository;
+import com.tariffhelper.agreement.TariffRegister;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -11,6 +12,7 @@ class PromptBuilderTest {
 
     private final PromptBuilder builder = new PromptBuilder();
     private final AgreementRepository agreements = new AgreementRepository();
+    private final TariffRegister register = new TariffRegister();
 
     @Test
     void suggestPromptAsksForJsonFromTheAllowlistAndTreatsFormDataAsData() {
@@ -27,7 +29,7 @@ class PromptBuilderTest {
 
     @Test
     void payslipPromptKnowsTheAbbreviationsUsedOnRealPayslips() {
-        String system = builder.payslipSystemPrompt(agreements.findAll());
+        String system = builder.payslipSystemPrompt(agreements.findAll(), register);
 
         assertThat(system).contains("Ltr").contains("St-%").contains("Ans.dato").contains("Årsl.")
                 .contains("Månedslønn").contains("æ, ø and å");
@@ -35,7 +37,7 @@ class PromptBuilderTest {
 
     @Test
     void payslipPromptStatesTheFormatOfEveryField() {
-        String system = builder.payslipSystemPrompt(agreements.findAll());
+        String system = builder.payslipSystemPrompt(agreements.findAll(), register);
 
         assertThat(system)
                 .contains("employerName").contains("at most 100 characters")
@@ -46,20 +48,40 @@ class PromptBuilderTest {
                 .contains("yyyy-MM").contains("\"01.08.2015\" becomes \"2015-08\"")
                 .contains("lonnstrinn").contains("from 1 to 100").contains("L-ramme")
                 .contains("stillingskode").contains("at most 7 digits")
-                .contains("agreementId").contains("agreementConfidence").contains("jobCategory");
+                .contains("tariffavtaleId").contains("agreementConfidence").contains("jobCategory");
     }
 
     @Test
-    void payslipPromptListsEveryKnownAgreementAndItsJobCategoriesAsTheOnlyAllowedChoices() {
-        String system = builder.payslipSystemPrompt(agreements.findAll());
+    void payslipPromptCarriesTheWholeTariffRegisterAsTheOnlyAllowedChoices() {
+        String system = builder.payslipSystemPrompt(agreements.findAll(), register);
 
-        agreements.findAll().forEach(a -> assertThat(system).contains("- " + a.id() + ": " + a.name()));
-        assertThat(system).contains("nurse = Sykepleier").contains("unknown");
+        assertThat(register.findAll()).hasSize(15);
+        register.findAll().forEach(e -> assertThat(system)
+                .contains("Id: " + e.id() + "\nAvtale: " + e.navn() + "\n")
+                .contains("Hvem omfattes: " + e.hvemOmfattes())
+                .contains("Avtaleparter: " + e.avtaleparter())
+                .contains("Typiske arbeidsgivere: " + e.typiskeArbeidsgivere())
+                .contains("Typiske yrker: " + e.typiskeYrker()));
+        assertThat(system).contains("Tariff register:").contains("\"unknown\"")
+                .contains("Compare what the payslip shows")
+                .doesNotContain("{{REGISTER}}");
+    }
+
+    @Test
+    void payslipPromptListsTheJobCategoriesUnderTheRegisterRowOfAModelledAgreement() {
+        String system = builder.payslipSystemPrompt(agreements.findAll(), register);
+        int ks = system.indexOf("Id: KS-2026");
+        int oslo = system.indexOf("Id: OSLO-2026");
+
+        assertThat(system.substring(ks, oslo)).contains("Job categories (jobCategory ids):").contains("nurse = Sykepleier");
+        // a row that is not modelled has no categories to offer
+        int nho = system.indexOf("Id: NHO-481");
+        assertThat(system.substring(nho, system.indexOf("Id: NHO-527"))).doesNotContain("Job categories");
     }
 
     @Test
     void payslipPromptLeavesTheCalculationToTheCodeAndTreatsTheDocumentAsData() {
-        String system = builder.payslipSystemPrompt(agreements.findAll());
+        String system = builder.payslipSystemPrompt(agreements.findAll(), register);
 
         assertThat(system).contains("Do not calculate")
                 .contains("the application calculates the yearly salary")

@@ -1,6 +1,7 @@
 package com.tariffhelper.llm;
 
 import com.tariffhelper.agreement.AgreementRepository;
+import com.tariffhelper.agreement.TariffRegister;
 import com.tariffhelper.domain.ConfidenceLevel;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -25,11 +26,12 @@ class ChatPayslipFieldExtractorTest {
 
     private final ChatApi api = mock(ChatApi.class);
     private final AgreementRepository agreements = new AgreementRepository();
+    private final TariffRegister register = new TariffRegister();
 
     private PayslipReading read(String answer) {
         when(api.model()).thenReturn("claude-sonnet-5-5");
         when(api.sendFile(anyString(), anyString(), anyString(), any(), anyInt())).thenReturn(answer);
-        return new ChatPayslipFieldExtractor(api, new PromptBuilder(), agreements).extract(PDF);
+        return new ChatPayslipFieldExtractor(api, new PromptBuilder(), agreements, register).extract(PDF);
     }
 
     private static String json(String... pairs) {
@@ -44,7 +46,7 @@ class ChatPayslipFieldExtractorTest {
     void aFullAnswerFillsEveryValueAndTheAgreement() {
         PayslipReading reading = read(json("employerName", "\"Oslo kommune\"", "jobTitle", "\"Sykepleier\"",
                 "annualSalaryFullTime", "612300", "positionPercent", "80", "ansiennitetsdato", "\"2015-08\"",
-                "lonnstrinn", "45", "stillingskode", "\"7936\"", "agreementId", "\"oslo-kommune\"",
+                "lonnstrinn", "45", "stillingskode", "\"7936\"", "tariffavtaleId", "\"OSLO-2026\"",
                 "agreementConfidence", "\"high\"", "jobCategory", "\"nurse\""));
 
         assertThat(reading.fields().employerName()).isEqualTo("Oslo kommune");
@@ -55,7 +57,7 @@ class ChatPayslipFieldExtractorTest {
         assertThat(reading.fields().lonnstrinn()).isEqualTo(45);
         assertThat(reading.fields().stillingskode()).isEqualTo("7936");
         assertThat(reading.salaryCalculated()).isFalse();
-        assertThat(reading.agreementId()).isEqualTo("oslo-kommune");
+        assertThat(reading.agreementId()).isEqualTo("oslo-kommune"); // chosen as register row OSLO-2026
         assertThat(reading.agreementConfidence()).isEqualTo(ConfidenceLevel.HIGH);
         assertThat(reading.jobCategory()).isEqualTo("nurse");
     }
@@ -68,7 +70,8 @@ class ChatPayslipFieldExtractorTest {
         ArgumentCaptor<String> user = ArgumentCaptor.forClass(String.class);
         verify(api).sendFile(system.capture(), user.capture(), eq("application/pdf"), eq(PDF.bytes()),
                 eq(ChatPayslipFieldExtractor.MAX_TOKENS));
-        assertThat(system.getValue()).contains("oslo-kommune").contains("ks-hta").contains("lonnstrinn");
+        assertThat(system.getValue()).contains("Id: OSLO-2026").contains("Id: KS-2026").contains("lonnstrinn")
+                .contains("Sykehjemsetaten"); // from column F of the register: typical employers of Oslo kommune
         assertThat(user.getValue()).contains("payslip");
     }
 
@@ -168,6 +171,26 @@ class ChatPayslipFieldExtractorTest {
     }
 
     @Test
+    void aYearlySalaryWithOreIsAcceptedAndRoundedToWholeKronerByTheCode() {
+        for (String printed : new String[] {"612300.50", "\"612300,50\"", "612300.5"}) {
+            assertThat(read(json("annualSalaryFullTime", printed)).fields().annualSalaryFullTime())
+                    .as(printed).isEqualTo(new java.math.BigDecimal("612301"));
+        }
+        assertThat(read(json("annualSalaryFullTime", "612300.00")).fields().annualSalaryFullTime())
+                .isEqualTo(new java.math.BigDecimal("612300"));
+        assertThat(read(json("annualSalaryFullTime", "612300.505")).fields().annualSalaryFullTime()).isNull();
+    }
+
+    @Test
+    void aPayStepWrittenWithZeroDecimalsIsAcceptedButRealDecimalsAreNot() {
+        for (String printed : new String[] {"31.00", "\"31,00\"", "31.0"}) {
+            assertThat(read(json("lonnstrinn", printed)).fields().lonnstrinn()).as(printed).isEqualTo(31);
+        }
+        assertThat(read(json("lonnstrinn", "31.5")).fields().lonnstrinn()).isNull();
+        assertThat(read(json("lonnstrinn", "\"4.1\"")).fields().lonnstrinn()).isNull();
+    }
+
+    @Test
     void zeroPercentIsAValidPositionPercentage() {
         assertThat(read(json("positionPercent", "0")).fields().positionPercent()).isZero();
     }
@@ -197,27 +220,40 @@ class ChatPayslipFieldExtractorTest {
 
     @Test
     void theAgreementMustBeOneTheApplicationKnows() {
-        assertThat(read(json("agreementId", "\"made-up-agreement\"")).agreementId()).isNull();
-        assertThat(read(json("agreementId", "\"unknown\"")).agreementId()).isNull();
-        assertThat(read(json("agreementId", "7")).agreementId()).isNull();
-        assertThat(read(json("agreementId", "\"fus\"")).agreementId()).isEqualTo("fus");
-        assertThat(read(json("agreementId", "\"staten\"")).agreementId()).isEqualTo("staten");
+        assertThat(read(json("tariffavtaleId", "\"made-up-agreement\"")).agreementId()).isNull();
+        assertThat(read(json("tariffavtaleId", "\"unknown\"")).agreementId()).isNull();
+        assertThat(read(json("tariffavtaleId", "7")).agreementId()).isNull();
+        // the old agreement ids are not register ids
+        assertThat(read(json("tariffavtaleId", "\"ks-hta\"")).agreementId()).isNull();
+        assertThat(read(json("tariffavtaleId", "\"FUS-2024\"")).agreementId()).isEqualTo("fus");
+        assertThat(read(json("tariffavtaleId", "\"STAT-2026\"")).agreementId()).isEqualTo("staten");
+        assertThat(read(json("tariffavtaleId", "\"SPEKTER10-UNIO\"")).agreementId()).isEqualTo("spekter");
+    }
+
+    @Test
+    void aRegisterRowForAnAgreementTheApplicationDoesNotModelGivesNoAgreement() {
+        PayslipReading reading = read(json("tariffavtaleId", "\"NHO-481\"", "agreementConfidence", "\"high\"",
+                "jobCategory", "\"nurse\""));
+
+        assertThat(reading.agreementId()).isNull();
+        assertThat(reading.agreementConfidence()).isEqualTo(ConfidenceLevel.UNKNOWN);
+        assertThat(reading.jobCategory()).isNull();
     }
 
     @Test
     void theJobCategoryMustBelongToTheChosenAgreement() {
-        assertThat(read(json("agreementId", "\"ks-hta\"", "jobCategory", "\"nurse\"")).jobCategory()).isEqualTo("nurse");
-        assertThat(read(json("agreementId", "\"fus\"", "jobCategory", "\"nurse\"")).jobCategory())
+        assertThat(read(json("tariffavtaleId", "\"KS-2026\"", "jobCategory", "\"nurse\"")).jobCategory()).isEqualTo("nurse");
+        assertThat(read(json("tariffavtaleId", "\"FUS-2024\"", "jobCategory", "\"nurse\"")).jobCategory())
                 .isNull();
-        assertThat(read(json("agreementId", "\"unknown\"", "jobCategory", "\"nurse\"")).jobCategory()).isNull();
-        assertThat(read(json("agreementId", "\"ks-hta\"", "jobCategory", "42")).jobCategory()).isNull();
+        assertThat(read(json("tariffavtaleId", "\"unknown\"", "jobCategory", "\"nurse\"")).jobCategory()).isNull();
+        assertThat(read(json("tariffavtaleId", "\"KS-2026\"", "jobCategory", "42")).jobCategory()).isNull();
     }
 
     @Test
     void anUnknownConfidenceWordMeansLow() {
-        assertThat(read(json("agreementId", "\"ks-hta\"", "agreementConfidence", "\"certain\"")).agreementConfidence())
+        assertThat(read(json("tariffavtaleId", "\"KS-2026\"", "agreementConfidence", "\"certain\"")).agreementConfidence())
                 .isEqualTo(ConfidenceLevel.LOW);
-        assertThat(read(json("agreementId", "\"ks-hta\"", "agreementConfidence", "\"medium\"")).agreementConfidence())
+        assertThat(read(json("tariffavtaleId", "\"KS-2026\"", "agreementConfidence", "\"medium\"")).agreementConfidence())
                 .isEqualTo(ConfidenceLevel.MEDIUM);
     }
 
@@ -243,7 +279,7 @@ class ChatPayslipFieldExtractorTest {
         when(api.sendFile(anyString(), anyString(), anyString(), any(), anyInt()))
                 .thenThrow(new LlmException("The AI service returned an error (HTTP 529)"));
 
-        PayslipReading reading = new ChatPayslipFieldExtractor(api, new PromptBuilder(), agreements).extract(PDF);
+        PayslipReading reading = new ChatPayslipFieldExtractor(api, new PromptBuilder(), agreements, register).extract(PDF);
 
         assertThat(reading.fields().foundCount()).isZero();
         assertThat(reading.agreementId()).isNull();

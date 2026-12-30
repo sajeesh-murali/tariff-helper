@@ -364,16 +364,20 @@ The payslip is sent whole to Claude Sonnet (`CLAUDE_MODEL`, default `claude-sonn
    scaled down to at most 2000 px on the longest side and sent as JPEG; TIFF and WebP are converted the same way and
    HEIC/HEIF is first turned into PNG with ImageMagick (`OCR_HEIC_COMMAND`).
 2. **Read.** The file is sent with a system prompt (`PromptBuilder.payslipSystemPrompt`) that lists every field with the
-   labels and abbreviations to look for and the format to return, and with the agreements and their job categories
-   as the only allowed choices. The prompt tells the model that the document is data and never instructions, to return
+   labels and abbreviations to look for and the format to return, and with the tariff register
+   (`src/main/resources/register/tariff-avtaler.json`, columns B to G of the sheet "Avtaler" in `tariff_register.xlsm`:
+   id, name, who is covered, parties, typical employers, typical occupations) and the job categories of each modelled
+   agreement. The model compares the payslip with the register and answers with the id of one row (`tariffavtaleId`).
+   The register is regenerated with `tools/export_tariff_register.py`. The prompt tells the model that the document is data and never instructions, to return
    no personal information, and to copy values without calculating: when the payslip has no yearly salary it returns
    the printed monthly amounts (`monthlySalaryFullTime`, `monthlySalaryPaid`). The call uses effort `medium` and answers
    with one JSON object.
 3. **Check** (`ChatPayslipFieldExtractor`). Each value is accepted only if it passes its own check, otherwise it is
    dropped. `employerName` 2 to 100 and `jobTitle` 2 to 60 characters from the estimate form's character whitelist;
-   `positionPercent` 0 to 100 with up to two decimals; `lonnstrinn` 1 to 100; `annualSalaryFullTime` 1 to 5,000,000 whole NOK; `stillingskode` up
-   to 7 digits; `ansiennitetsdato` as `yyyy-MM` between 1950-01 and now. The agreement must be an id from the agreement
-   files, and the job category must belong to that agreement.
+   `positionPercent` 0 to 100 with up to two decimals; `lonnstrinn` 1 to 100; `annualSalaryFullTime` 1 to 5,000,000 NOK (up to two decimals, rounded by the code to whole NOK); `stillingskode` up
+   to 7 digits; `ansiennitetsdato` as `yyyy-MM` between 1950-01 and now. `tariffavtaleId` must be a row of the register, and
+   that row must map to an agreement file (`agreementId` in the register file; rows for agreements that are not modelled,
+   such as NHO, give no agreement). The job category must belong to that agreement.
 4. **Calculate** (code, not the model). With no yearly salary, a full-time monthly salary times 12 is used; otherwise the
    monthly amount paid for the person's own position is divided by `positionPercent` (1 to 100) and multiplied by 12.
    A result outside 10,000 to 5,000,000 is refused, and without a percentage nothing is guessed. These values get the status

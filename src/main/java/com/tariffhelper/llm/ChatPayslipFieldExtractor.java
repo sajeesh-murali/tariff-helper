@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tariffhelper.agreement.AgreementRepository;
+import com.tariffhelper.agreement.TariffRegister;
 import com.tariffhelper.api.FormText;
 import com.tariffhelper.domain.Agreement;
 import com.tariffhelper.domain.ConfidenceLevel;
@@ -20,9 +21,10 @@ import java.util.regex.Pattern;
 
 /**
  * Sends the uploaded payslip (PDF or picture) to the configured model and asks it to copy the form values out and
- * choose the most probable agreement. The model only reads: every value is checked on its own before it is used.
- * Numbers must be in range, free text must pass the form's character whitelist and length, and the agreement and job
- * category must be on the lists in the agreement files. A value that fails is left null. The yearly salary is
+ * choose the tariffavtale by comparing the payslip with the tariff register (the system prompt carries it). The model
+ * only reads: every value is checked on its own before it is used.
+ * Numbers must be in range, free text must pass the form's character whitelist and length, and the tariffavtale must be an id
+ * in the tariff register that maps to an agreement file, and the job category must belong to that agreement. A value that fails is left null. The yearly salary is
  * calculated here in code from a monthly salary when the payslip prints no yearly one; the model never produces a
  * salary figure of its own. This never throws.
  *
@@ -55,21 +57,24 @@ public class ChatPayslipFieldExtractor implements PayslipFieldExtractor {
     private final ChatApi api;
     private final PromptBuilder prompts;
     private final AgreementRepository agreements;
+    private final TariffRegister register;
     private final ObjectMapper mapper = new ObjectMapper()
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
             .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
 
-    public ChatPayslipFieldExtractor(ChatApi api, PromptBuilder prompts, AgreementRepository agreements) {
+    public ChatPayslipFieldExtractor(ChatApi api, PromptBuilder prompts, AgreementRepository agreements,
+                                     TariffRegister register) {
         this.api = api;
         this.prompts = prompts;
         this.agreements = agreements;
+        this.register = register;
     }
 
     @Override
     public PayslipReading extract(PayslipFile payslip) {
         String answer;
         try {
-            answer = api.sendFile(prompts.payslipSystemPrompt(agreements.findAll()), prompts.payslipUserPrompt(),
+            answer = api.sendFile(prompts.payslipSystemPrompt(agreements.findAll(), register), prompts.payslipUserPrompt(),
                     payslip.mediaType(), payslip.bytes(), MAX_TOKENS);
         } catch (RuntimeException e) {
             log.warn("Payslip extraction failed, returning nothing: {}", e.getClass().getSimpleName());
@@ -100,8 +105,7 @@ public class ChatPayslipFieldExtractor implements PayslipFieldExtractor {
             return rejected("not a JSON object");
         }
         BigDecimal percent = percent(json.get("positionPercent"));
-        BigDecimal annual = wholeNumber("annualSalaryFullTime", json.get("annualSalaryFullTime"),
-                1, MAX_ANNUAL_SALARY);
+        BigDecimal annual = wholeKroner("annualSalaryFullTime", json.get("annualSalaryFullTime"));
         boolean calculated = false;
         // A 0 % position is paid by the hour: any monthly figure is a sum of hours worked, never a salary to scale up.
         if (annual == null && (percent == null || percent.signum() != 0)) {
@@ -116,7 +120,7 @@ public class ChatPayslipFieldExtractor implements PayslipFieldExtractor {
                 freeText("jobTitle", json.get("jobTitle"), MAX_JOB_TITLE_CHARS),
                 percent,
                 annual);
-        Optional<Agreement> agreement = agreement(json.get("agreementId"));
+        Optional<Agreement> agreement = agreement(json.get("tariffavtaleId"));
         String jobCategory = agreement.flatMap(a -> jobCategory(a, json.get("jobCategory"))).orElse(null);
         return new PayslipReading(fields, calculated, agreement.map(Agreement::id).orElse(null),
                 agreement.isPresent() ? confidence(json.get("agreementConfidence")) : ConfidenceLevel.UNKNOWN,
@@ -153,28 +157,21 @@ public class ChatPayslipFieldExtractor implements PayslipFieldExtractor {
         return STILLINGSKODE.matcher(value).matches() ? value : skipped("stillingskode");
     }
 
+    /** A whole number such as the pay step. "31,00" is 31; a value with real decimals is refused, never rounded. */
     private static Integer integer(String field, JsonNode node, int min, int max) {
-        String value = digits(node);
-        if (value == null) {
+        if (node == null || node.isNull()) {
             return null;
         }
-        if (!value.matches("\\d{1,3}")) {
-            return skipped(field);
-        }
-        int number = Integer.parseInt(value);
-        return number >= min && number <= max ? Integer.valueOf(number) : skipped(field);
+        BigDecimal value = twoDecimals(node);
+        boolean valid = value != null && value.scale() == 0 && value.compareTo(BigDecimal.valueOf(min)) >= 0
+                && value.compareTo(BigDecimal.valueOf(max)) <= 0;
+        return valid ? Integer.valueOf(value.intValueExact()) : skipped(field);
     }
 
-    private static BigDecimal wholeNumber(String field, JsonNode node, long min, long max) {
-        String value = digits(node);
-        if (value == null) {
-            return null;
-        }
-        if (!value.matches("\\d{1,8}")) {
-            return skipped(field);
-        }
-        long amount = Long.parseLong(value);
-        return amount >= min && amount <= max ? BigDecimal.valueOf(amount) : skipped(field);
+    /** A yearly amount in NOK. The page and the pay tables use whole kroner, so the code rounds away any øre. */
+    private static BigDecimal wholeKroner(String field, JsonNode node) {
+        BigDecimal amount = amountWithOre(field, node);
+        return amount == null ? null : amount.setScale(0, RoundingMode.HALF_UP);
     }
 
     /** The position percentage, 0 to 100 with up to two decimals ("91,62" on the payslip). */
@@ -186,7 +183,7 @@ public class ChatPayslipFieldExtractor implements PayslipFieldExtractor {
         return value != null && value.compareTo(HUNDRED) <= 0 ? value : skipped("positionPercent");
     }
 
-    /** A monthly amount in NOK, with the øre when they are printed. */
+    /** An amount in NOK, with the øre when they are printed. */
     private static BigDecimal amountWithOre(String field, JsonNode node) {
         if (node == null || node.isNull()) {
             return null;
@@ -248,16 +245,21 @@ public class ChatPayslipFieldExtractor implements PayslipFieldExtractor {
         return value;
     }
 
-    /** The agreement must be one of the agreements the application knows; "unknown" or anything else gives none. */
+    /**
+     * The model answers with a register id such as "KS-2026". It must be a row of the tariff register, and that row must
+     * map to an agreement file; "unknown", an id that is not in the register, and a register row for an agreement the
+     * application does not model all give none.
+     */
     private Optional<Agreement> agreement(JsonNode node) {
         if (node == null || !node.isTextual()) {
             return Optional.empty();
         }
-        Optional<Agreement> found = agreements.findById(node.asText().strip());
-        if (found.isEmpty() && !"unknown".equalsIgnoreCase(node.asText().strip())) {
-            skipped("agreementId");
+        String id = node.asText().strip();
+        Optional<TariffRegister.Entry> entry = register.findById(id);
+        if (entry.isEmpty() && !"unknown".equalsIgnoreCase(id)) {
+            skipped("tariffavtaleId");
         }
-        return found;
+        return entry.map(TariffRegister.Entry::agreementId).flatMap(agreements::findById);
     }
 
     private static Optional<String> jobCategory(Agreement agreement, JsonNode node) {

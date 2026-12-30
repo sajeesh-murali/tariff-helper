@@ -1,6 +1,7 @@
 package com.tariffhelper.config;
 
 import com.tariffhelper.agreement.AgreementRepository;
+import com.tariffhelper.agreement.TariffRegister;
 import com.tariffhelper.llm.AgreementSuggester;
 import com.tariffhelper.llm.ChatAgreementSuggester;
 import com.tariffhelper.llm.ChatApi;
@@ -62,10 +63,10 @@ public class LlmConfig {
      */
     @Bean
     public PayslipFieldExtractor payslipFieldExtractor(ObjectProvider<ChatApi> api, PromptBuilder promptBuilder,
-                                                       AgreementRepository agreements) {
+                                                       AgreementRepository agreements, TariffRegister register) {
         ChatApi chatApi = api.getIfAvailable();
         return chatApi == null || !chatApi.supportsFiles()
-                ? new StubPayslipFieldExtractor() : new ChatPayslipFieldExtractor(chatApi, promptBuilder, agreements);
+                ? new StubPayslipFieldExtractor() : new ChatPayslipFieldExtractor(chatApi, promptBuilder, agreements, register);
     }
 
     ChatApi claudeApi(ClaudeProperties props) {

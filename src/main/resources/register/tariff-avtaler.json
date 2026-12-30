@@ -1,0 +1,137 @@
+[
+  {
+    "id": "KS-2026",
+    "agreementId": "ks-hta",
+    "navn": "KS – Hovedtariffavtalen",
+    "hvemOmfattes": "Ansatte hos kommuner, fylkeskommuner og virksomheter i KS-området som omfattes av HTA. Oslo kommune har egen avtale. Bl.a. skole, kommunal barnehage, helse, omsorg og administrasjon.",
+    "avtaleparter": "KS og de enkelte arbeidstakerorganisasjonene: LO Kommune: Creo EL & IT forbundet Fagforbundet Fellesforbundet FO (Fellesorganisasjonen) Skolenes landsforbund Norsk Sjøoffisersforbund YS Kommune (YS-K) Delta Parat Skolelederforbundet Yrkestrafikkforbundet Unio kommune Akademikerforbundet Bibliotekarforbundet Det norske maskinistforbund Forskerforbundet Norsk Ergoterapeutforbund Norsk Fysioterapeutforbund Norsk Logopedforbund Norsk Radiografforbund Norsk Sykepleierforbund Norsk Tannpleierforening Spir Utdanningsforbundet Akademikerne kommune Arkitektenes Fagforbund Den norske jordmorforening Den norske legeforening Den norske tannlegeforening Den norske veterinærforening Econa Krigsskoleutdannede Offiserers Landsforening Naturviterne NITO – Norges Ingeniør og teknologorganisasjon Norges Farmaceutiske Forening Norges Juristforbund Norsk Lektorlag Norsk psykologforening Samfunnsviterne Samfunnsøkonomene Tekna Frittstående forbund Lederne Folkehøgskoleforbundet",
+    "typiskeArbeidsgivere": "Bergen kommune, Trondheim kommune, Vestland fylkeskommune",
+    "typiskeYrker": "Helsefagarbeider, sykepleier, lærer, barnehagelærer"
+  },
+  {
+    "id": "OSLO-2026",
+    "agreementId": "oslo-kommune",
+    "navn": "Oslo kommune – Dokument nr. 25",
+    "hvemOmfattes": "Arbeidstakere i Oslo kommune omfattet av Dokument 25, bl.a. skole, barnehage, sykehjem og hjemmetjeneste. Ikke alle som jobber geografisk i Oslo.",
+    "avtaleparter": "Oslo kommune og følgende organisasjoner: LO kommune Oslo • Fagforbundet • FO • Creo - Forbundet for kunst og kultur • Skolenes landsforbund Unio Oslo kommune • Akademikerforbundet • Bibliotekarforbundet • Det norske maskinistforbund • Forskerforbundet • Norsk Ergoterapeutforbund • Norsk Fysioterapeutforbund • Norsk logopedforbund • Norsk Sykepleierforbund • Norsk Tannpleierforening • Spir • Utdanningsforbundet Akademikerne kommune • Arkitektenes fagforbund • Den norske jordmorforening • Den norske legeforening • Den norske tannlegeforening • Den norske veterinærforening • Econa • Naturviterne • NITO • Norges Farmaceutiske Forening • Norges Juristforbund • Norsk Lektorlag • Norsk psykologforening • Samfunnsviterne • Samfunnsøkonomene • Tekna Yrkesorganisasjonenes Sentralforbund – kommune Oslo (YS -K Oslo) • Delta • Parat • Skolelederforbundet",
+    "typiskeArbeidsgivere": "Oslo kommune – blant annet bydelene, Sykehjemsetaten og Utdanningsetaten",
+    "typiskeYrker": "Sykepleier, helsefagarbeider, lærer, barnehageassistent"
+  },
+  {
+    "id": "STAT-2026",
+    "agreementId": "staten",
+    "navn": "Staten – hovedtariffavtalene (felles bestemmelser i fire avtaler)",
+    "hvemOmfattes": "Ansatte omfattet av statens hovedtariffavtaler. §§ 4 og 6 gjelder stillinger med lønnsstige. Helseforetak følger normalt Spekter, ikke statens HTA.",
+    "avtaleparter": "Staten ved Digitaliserings- og forvaltningsdepartementet, med henholdsvis LO Stat, YS Stat, Unio og Akademikerne.",
+    "typiskeArbeidsgivere": "Universitetet i Oslo, Skatteetaten, departementene",
+    "typiskeYrker": "Førstekonsulent, rådgiver, stipendiat"
+  },
+  {
+    "id": "SPEKTER10-UNIO",
+    "agreementId": "spekter",
+    "navn": "Spekter område 10 – A2 Unio (felles publisert tekst)",
+    "hvemOmfattes": "Medlemmer av de oppførte forbundene i helseforetak og heleide virksomheter i overenskomstområde 10. Lokale B-deler og eventuelle avgrensninger må også kontrolleres.",
+    "avtaleparter": "Spekter Helse og Norsk Sykepleierforbund, Norsk Fysioterapeutforbund, Norsk Ergoterapeutforbund og Utdanningsforbundet.",
+    "typiskeArbeidsgivere": "Oslo universitetssykehus HF, Helse Bergen HF",
+    "typiskeYrker": "Sykepleier, spesialsykepleier, jordmor, fysioterapeut, ergoterapeut"
+  },
+  {
+    "id": "SPEKTER10-LOYS",
+    "agreementId": "spekter",
+    "navn": "Spekter område 10 – A2 LO/YS (felles publisert tekst)",
+    "hvemOmfattes": "Medlemmer av de oppførte forbundene i helseforetak og heleide virksomheter i overenskomstområde 10. Lokale B-deler og eventuelle avgrensninger må også kontrolleres.",
+    "avtaleparter": "Spekter Helse og LO-forbundene Fagforbundet, El & IT-forbundet, Fellesorganisasjonen, Skolenes landsforbund og Creo; YS-forbundene Delta og Parat.",
+    "typiskeArbeidsgivere": "Oslo universitetssykehus HF, Helse Bergen HF",
+    "typiskeYrker": "Helsefagarbeider, portør, renholder, helsesekretær"
+  },
+  {
+    "id": "PBL-2026",
+    "agreementId": "pbl",
+    "navn": "PBL – Hovedtariffavtalen",
+    "hvemOmfattes": "Ansatte i private barnehager bundet av PBLs tariffavtale. En privat barnehage er ikke nødvendigvis i PBL-området.",
+    "avtaleparter": "Private Barnehagers Landsforbund (PBL) og Fagforbundet, Utdanningsforbundet og Delta.",
+    "typiskeArbeidsgivere": "Private barnehager bundet av PBL-avtalen",
+    "typiskeYrker": "Barnehageassistent, barne- og ungdomsarbeider, barnehagelærer, pedagogisk leder, spesialpedagog"
+  },
+  {
+    "id": "VIRKE-BHG",
+    "agreementId": "virke-barnehager",
+    "navn": "Virke – Landsoverenskomst for barnehager",
+    "hvemOmfattes": "Ansatte i barnehager bundet av Virkes landsoverenskomst for barnehager.",
+    "avtaleparter": "Hovedorganisasjonen Virke; LO-forbundene Creo, Fagforbundet, FO, Norsk Tjenestemannslag og Skolenes Landsforbund; YS-forbundene Delta og Parat; Akademikerforbundet, Lederne, Norsk Ergoterapeutforbund, Norsk Fysioterapeutforbund og Utdanningsforbundet.",
+    "typiskeArbeidsgivere": "Private og ideelle barnehager med Virkes barnehageavtale",
+    "typiskeYrker": "Barnehageassistent, barne- og ungdomsarbeider, barnehagelærer, pedagogisk leder"
+  },
+  {
+    "id": "FUS-2024",
+    "agreementId": "fus",
+    "navn": "FUS – tidligere Hovedtariffavtale",
+    "hvemOmfattes": "Arbeidstakere som var omfattet av FUS-avtalen. Gjeldende tariffbinding etter overgang til NHO Geneo må avklares konkret.",
+    "avtaleparter": "FUS AS og Fagforbundet, Utdanningsforbundet og Delta.",
+    "typiskeArbeidsgivere": "Barnehager i FUS-kjeden med FUS-avtale",
+    "typiskeYrker": "Barnehageassistent, barne- og ungdomsarbeider, barnehagelærer, pedagogisk leder"
+  },
+  {
+    "id": "VIRKE-HS",
+    "agreementId": "virke-helse",
+    "navn": "Virke – Landsoverenskomst for helse og sosiale tjenester mv.",
+    "hvemOmfattes": "Ansatte i tariffbundne helse- og sosialvirksomheter, blant annet ideelle sykehjem og omsorgstilbud. Se § 1.",
+    "avtaleparter": "Hovedorganisasjonen Virke og forbundene under LO, YS og parallellavtalen, blant andre Fagforbundet, FO, Delta, Parat, NSF og Utdanningsforbundet. Alle forbund står i forordet, s. 2–3.",
+    "typiskeArbeidsgivere": "Ideelle sykehjem, bo- og omsorgstilbud med Virkes helse- og sosialavtale",
+    "typiskeYrker": "Helsefagarbeider, sykepleier, vernepleier, miljøterapeut"
+  },
+  {
+    "id": "VIRKE-SPES",
+    "agreementId": null,
+    "navn": "Virke – Landsoverenskomst for spesialisthelsetjenesten",
+    "hvemOmfattes": "Tariffbundne virksomheter innen spesialisthelsetjenesten og andre særskilt avtalte virksomheter. Kontroller arbeidsforholdet etter § 1.",
+    "avtaleparter": "Hovedorganisasjonen Virke og forbundene under LO, YS og parallellavtalen, blant andre Fagforbundet, FO, Delta, Parat, NSF og Utdanningsforbundet. Alle forbund står i forordet, s. 2–3.",
+    "typiskeArbeidsgivere": "Private og ideelle sykehus og rehabiliteringsinstitusjoner med Virkes spesialisthelseavtale",
+    "typiskeYrker": "Helsefagarbeider, helsesekretær, sykepleier, spesialsykepleier"
+  },
+  {
+    "id": "NHO-481",
+    "agreementId": null,
+    "navn": "NHO Geneo – Helse- og omsorgsoverenskomsten nr. 481",
+    "hvemOmfattes": "Arbeidstakere under avtale 481 i private helse- og omsorgsbedrifter. Kontroller tariffbinding og eventuell parallellavtale.",
+    "avtaleparter": "NHO og NHO Geneo med LO og Fagforbundet.",
+    "typiskeArbeidsgivere": "Private sykehjem og omsorgsbedrifter med NHO Geneo-avtale 481",
+    "typiskeYrker": "Pleiemedarbeider, helsefagarbeider, vernepleier, fysioterapeut"
+  },
+  {
+    "id": "NHO-527",
+    "agreementId": null,
+    "navn": "NHO Geneo – Pleie- og omsorgsoverenskomsten nr. 527",
+    "hvemOmfattes": "NSF-medlemmer i tariffbundne private virksomheter med pleie og omsorg som hovedaktivitet.",
+    "avtaleparter": "NHO og NHO Geneo med Norsk Sykepleierforbund.",
+    "typiskeArbeidsgivere": "Private pleie- og omsorgsbedrifter med NHO Geneo-avtale 527 for NSF",
+    "typiskeYrker": "Sykepleier, spesialsykepleier, sykepleier med mastergrad"
+  },
+  {
+    "id": "SPEKTER13",
+    "agreementId": null,
+    "navn": "Spekter – område 13, sykehus med driftsavtale",
+    "hvemOmfattes": "Blant annet Diakonhjemmet Sykehus og Lovisenberg Diakonale Sykehus. Velg riktig forbund og lokal B-del.",
+    "avtaleparter": "Spekter og de respektive forbundene, blant andre NSF, LO-forbundene og Delta.",
+    "typiskeArbeidsgivere": "Diakonhjemmet Sykehus, Lovisenberg Diakonale Sykehus",
+    "typiskeYrker": "Helsefagarbeider, portør, sykepleier, jordmor, fysioterapeut, ergoterapeut"
+  },
+  {
+    "id": "VIRKE-UTD",
+    "agreementId": null,
+    "navn": "Virke – Landsoverenskomst for utdanning",
+    "hvemOmfattes": "Blant annet ansatte ved tariffbundne grunnskoler, videregående skoler og folkehøyskoler.",
+    "avtaleparter": "Hovedorganisasjonen Virke og forbundene under LO, YS og parallellavtalen, blant andre Fagforbundet, FO, Delta, Parat, NSF og Utdanningsforbundet. Alle forbund står i forordet, s. 2–3.",
+    "typiskeArbeidsgivere": "Private grunnskoler, videregående skoler og folkehøgskoler med Virkes utdanningsavtale",
+    "typiskeYrker": "Lærer, adjunkt, lektor, fagarbeider"
+  },
+  {
+    "id": "SPEKTER12-NOR",
+    "agreementId": null,
+    "navn": "Spekter – Norlandia Barnehagene, del B",
+    "hvemOmfattes": "Fagforbundets medlemmer i omfattede Norlandia-barnehager og Kidsa Barnehager AS. Andre forbund har egne avtaler.",
+    "avtaleparter": "Norlandias virksomheter med barnehagedrift og Kidsa Barnehager AS med Fagforbundet.",
+    "typiskeArbeidsgivere": "Norlandias barnehager og Kidsa Barnehager AS",
+    "typiskeYrker": "Barnehageassistent, barne- og ungdomsarbeider, barnehagelærer, pedagogisk leder"
+  }
+]
