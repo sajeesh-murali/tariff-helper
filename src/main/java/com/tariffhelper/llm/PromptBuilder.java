@@ -59,7 +59,7 @@ public class PromptBuilder {
             spaces or thousands separators. "34 983,33" becomes 34983.33.
 
             Fields to extract (JSON key, what to look for, required format):
-            1. employerName (Arbeidsgiver; also Arb.giver, Virksomhet, or the organisation named in the letterhead). \
+            1. employerName (Arbeidsgiver; also Arbeidsgivers navn, Arb.giver, Virksomhet, or the organisation named in the letterhead). \
             Text as written, at most 100 characters, only letters, digits, spaces and . , & ( ) / ' -
             2. jobTitle (Stilling; also Tittel, Stillingstittel, Stillingsbetegnelse, Betegnelse). The name of the \
             job, for example "Sykepleier". When a table has both a "Tittel" column and a "Stilling" column holding an \
@@ -68,7 +68,12 @@ public class PromptBuilder {
             3. annualSalaryFullTime (Årslønn i 100 % stilling før skatt; also Årslønn, Årsl., Årslønn 100 %, \
             Årslønn heltid). The yearly salary for a FULL (100 %) position, exactly as printed. Decimal number in NOK. \
             Do not adjust it for the position percentage. If the payslip prints a yearly salary only for the \
-            person's own part-time percentage, use null.
+            person's own part-time percentage, use null. Many payroll systems (for example SD Worx) print no \
+            label "Årslønn" at all: on the fixed-salary row (Fastlønn, Fast lønn, Månedslønn) the "Sats" column then \
+            holds the full-time yearly salary and the "Beløp" column the monthly amount paid. A "Sats" above \
+            100 000 on the fixed-salary row is the yearly salary for 100 %: use it for this field when Beløp is \
+            about Sats × percentage ÷ 12 (for example Sats 422 700,00, 80 %, Beløp 28 180,00). Never use a "Sats" \
+            from a row of extra hours, overtime or supplements (for example "jobbet ekstra", "Overtidstillegg").
             4. monthlySalaryFullTime (the monthly salary for a full position, often the basis column "Grunnlag", \
             "Ant/Gr.lag" or "Månedslønn 100 %"). Decimal number in NOK, or null. Fill it only when no yearly salary \
             is printed.
@@ -80,7 +85,9 @@ public class PromptBuilder {
             6. positionPercent (Stillingsprosent; also Stillingsandel, St-%, Stl.%, Stl.pst, Stilling %). Decimal \
             number from 0 to 100, exactly as printed and never rounded: "91,62" becomes 91.62. Use 0 only when the \
             payslip shows 0 % (for example a tilkallingsvikar without a \
-            fixed position). Use null when no percentage is printed.
+            fixed position). Some payslips print no separate field: the percentage is then in the text of the \
+            fixed-salary row, as the first number in parentheses, for example "Fastlønn (80.00-4)" is 80. The digits \
+            after the dash are not the percentage. Use null when no percentage is printed.
             7. ansiennitetsdato (Ansiennitetsdato; also Ansiennitet, Ans.dato, Ans.dt, Ansiennitet fra, Registrert ansiennitet). \
             Write it as yyyy-MM. Payslips usually print dd.MM.yyyy: keep only the year and the month, so \
             "01.08.2015" becomes "2015-08". Null if no such date is printed.

@@ -111,4 +111,15 @@ class PromptBuilderTest {
         assertThat(register.findAll()).filteredOn(e -> e.agreementId() != null && !e.id().equals("SPEKTER13"))
                 .allSatisfy(e -> assertThat(e.ansiennitetsregler()).as(e.id()).isNotBlank());
     }
+
+    @Test
+    void payslipPromptKnowsPayslipsWithNoLabelsForPercentageAndYearlySalary() {
+        String system = builder.payslipSystemPrompt(agreements.findAll(), register);
+
+        assertThat(system).contains("Arbeidsgivers navn")
+                .contains("\"Fastlønn (80.00-4)\" is 80").contains("The digits after the dash are not the percentage")
+                .contains("\"Sats\" column then holds the full-time yearly salary")
+                .contains("Sats 422 700,00, 80 %, Beløp 28 180,00")
+                .contains("\"jobbet ekstra\"");
+    }
 }

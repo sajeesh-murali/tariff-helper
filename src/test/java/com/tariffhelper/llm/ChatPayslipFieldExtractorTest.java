@@ -289,4 +289,30 @@ class ChatPayslipFieldExtractorTest {
     void theStubFindsNothing() {
         assertThat(new StubPayslipFieldExtractor().extract(PDF).fields().foundCount()).isZero();
     }
+
+    @Test
+    void aPayslipWithOnlyEmployerPercentageAndYearlySalaryFillsThoseAndLeavesTheRestEmpty() {
+        // A kindergarten payslip (SD Worx layout): no job title, job code, pay step or seniority date is printed.
+        PayslipReading reading = read(json("employerName", "\"Læringsverkstedet Bjørndalen Barnehage AS\"",
+                "jobTitle", "null", "annualSalaryFullTime", "422700.00", "positionPercent", "80.00",
+                "ansiennitetsdato", "null", "lonnstrinn", "null", "stillingskode", "null",
+                "tariffavtaleId", "\"unknown\"", "agreementConfidence", "\"low\"", "jobCategory", "null"));
+
+        assertThat(reading.fields().employerName()).isEqualTo("Læringsverkstedet Bjørndalen Barnehage AS");
+        assertThat(reading.fields().annualSalaryFullTime()).isEqualByComparingTo("422700");
+        assertThat(reading.fields().positionPercent()).isEqualByComparingTo("80");
+        assertThat(reading.fields().jobTitle()).isNull();
+        assertThat(reading.fields().foundCount()).isEqualTo(3);
+        assertThat(reading.salaryCalculated()).isFalse();
+        assertThat(reading.agreementId()).isNull();
+    }
+
+    @Test
+    void whenOnlyTheMonthlyAmountPaidAndThePercentageAreReadTheCodeWorksOutTheYearlySalary() {
+        PayslipReading reading = read(json("annualSalaryFullTime", "null", "monthlySalaryPaid", "28180.00",
+                "positionPercent", "80"));
+
+        assertThat(reading.fields().annualSalaryFullTime()).isEqualByComparingTo("422700");
+        assertThat(reading.salaryCalculated()).isTrue();
+    }
 }
