@@ -12,8 +12,11 @@ collective agreement. Output is in Norwegian (bokmål). Read README.md for the c
   and `openrouter` with a Claude model, can read payslips; other providers leave the form empty. Keys come from the environment, never from YAML.
 
 ## Rules that must not be broken
-1. **The code calculates, the LLM only explains or suggests.** Seniority, pay steps, differences and confidence levels
-   are computed in Java from the YAML files. Never let an LLM produce or change a salary figure.
+1. **The code calculates pay; the LLM may assess seniority months.** Pay steps, salaries, differences and confidence levels
+   are computed in Java from the YAML files. Never let an LLM produce or change a salary figure. **One exception, decided
+   by the owner:** the months of seniority for the dated work history are assessed by the LLM against the agreement's
+   seniority rules (column O of `register/tariff-avtaler.json`), then checked in code (`ChatSeniorityAdvisor`); on no
+   usable answer the code's `SeniorityCalculator` is used.
 2. **Agreement rules and pay tables live in `src/main/resources/agreements/*.yaml`.** Each has source comments.
    Do not change a rule or number without a source; ask the user first. `AgreementRepositoryTest` checks the pay tables.
 3. **Privacy.** Nothing is stored. Never log request or response bodies, prompts or model answers. Error messages must
@@ -21,7 +24,8 @@ collective agreement. Output is in Norwegian (bokmål). Read README.md for the c
    uploaded payslip (PDF or picture) is sent whole and unredacted to Claude Sonnet, either through OpenRouter
    (restricted to Anthropic as host) or directly to the Anthropic API, so it can be read
    (a picture cannot be redacted first). It is held in memory only, never stored or logged, and nothing else about the
-   person (work history, answers) goes to the LLM. The privacy page and FAQ say so; keep them in step with this.
+   person goes to the LLM, **except** (owner decision) the dated work history for the seniority assessment: kind,
+   country, relevance, workType and start/end month per period, no employer names, no pay. The privacy page and FAQ say so; keep them in step with this.
 4. **Prompt-injection safety.** Free text from the user (employer, job title, workType) is restricted by character
    whitelist and length, and placed inside `<user_data>` tags that the system prompt says are data, never instructions.
    Anything the LLM returns must be validated against an allowlist before use. Text on an uploaded payslip is data

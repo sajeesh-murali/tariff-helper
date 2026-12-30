@@ -121,8 +121,12 @@ class PayslipToEstimateIntegrationTest {
                 .andExpect(jsonPath("$.confidence.level").value("medium"))
                 .andExpect(jsonPath("$.explanation").doesNotExist());
 
-        // The estimate itself makes no model call either.
-        verify(chat, never()).send(anyString(), anyString(), anyInt());
+        // The only model call of the estimate is the seniority assessment of the work history. The mocked model gives
+        // no answer, so the code's own calculation (checked above) is used. Pay and the person's values stay out of it.
+        org.mockito.ArgumentCaptor<String> prompt = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(chat, org.mockito.Mockito.times(1)).send(anyString(), prompt.capture(), anyInt());
+        assertThat(prompt.getValue()).contains("kind=PUBLIC_SERVICE").contains("from=2012-01")
+                .doesNotContain("576000").doesNotContain("614600").doesNotContain("lonnstrinn");
     }
 
     @Test

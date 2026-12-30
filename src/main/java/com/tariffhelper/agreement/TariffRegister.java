@@ -14,7 +14,8 @@ import java.util.Optional;
 /**
  * The tariff register: one row per agreement group, exported from columns B to G of the sheet "Avtaler" in
  * tariff_register.xlsm (see tools/export_tariff_register.py). It is reference material for the model, so it can tell
- * from a payslip which tariffavtale applies. It holds no personal data.
+ * from a payslip which tariffavtale applies, and the seniority rules (column O) the model assesses the work history
+ * against. It holds no personal data.
  */
 @Component
 public class TariffRegister {
@@ -24,11 +25,13 @@ public class TariffRegister {
     /**
      * One row of the register. {@code id} to {@code typiskeYrker} are columns B to G of the sheet.
      *
+     * @param ansiennitetsregler column O, "Relevant for beregning av ansiennitet - utvalgte utdrag": the seniority
+     *                           rules of the agreement, or null when the sheet has none
      * @param agreementId the agreement file in {@code agreements/} this row maps to, or null when that agreement is not
      *                    modelled. Not from the Excel file: it is added by the export script.
      */
     public record Entry(String id, String agreementId, String navn, String hvemOmfattes, String avtaleparter,
-                        String typiskeArbeidsgivere, String typiskeYrker) {
+                        String typiskeArbeidsgivere, String typiskeYrker, String ansiennitetsregler) {
     }
 
     private final List<Entry> entries;
@@ -49,6 +52,11 @@ public class TariffRegister {
 
     public List<Entry> findAll() {
         return entries;
+    }
+
+    /** The first row that maps to this agreement file, for example "ks-hta". */
+    public Optional<Entry> findByAgreementId(String agreementId) {
+        return entries.stream().filter(e -> e.agreementId() != null && e.agreementId().equals(agreementId)).findFirst();
     }
 
     /** The row with this register id (for example "KS-2026"), exact match. */

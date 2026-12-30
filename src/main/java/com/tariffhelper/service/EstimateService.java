@@ -1,6 +1,7 @@
 package com.tariffhelper.service;
 
 import com.tariffhelper.agreement.AgreementRepository;
+import com.tariffhelper.agreement.TariffRegister;
 import com.tariffhelper.api.ApiExceptions.AgreementNotAvailableException;
 import com.tariffhelper.api.ApiExceptions.AgreementNotDeterminedException;
 import com.tariffhelper.api.ApiExceptions.AgreementNotFoundException;
@@ -22,6 +23,7 @@ import com.tariffhelper.domain.Rules;
 import com.tariffhelper.domain.SalaryRange;
 import com.tariffhelper.domain.SalaryStep;
 import com.tariffhelper.domain.SeniorityResult;
+import com.tariffhelper.llm.SeniorityAdvisor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -32,14 +34,23 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The numbers (seniority, pay step, difference, credited years, confidence) are calculated here, in code.
- * The LLM takes no part in them; it only helps to find the agreement and to read a payslip.
+ * Pay step, pay, difference, credited years and confidence are calculated here, in code. The months of seniority of
+ * the dated work history are assessed by the LLM against the agreement's rules (column O of the tariff register, owner
+ * decision) and checked in code; when there is no usable answer, or no rules text, the code's own calculation is used.
+ * The LLM also helps to find the agreement and to read a payslip.
  */
 @Service
 public class EstimateService {
 
     static final String DISCLAIMER = "Dette er et anslag, ikke juridisk eller økonomisk rådgivning. "
             + "Arbeidsgiveren din tar den endelige avgjørelsen om ansiennitet og lønn.";
+
+    static final String AI_SENIORITY_CAVEAT = "Ansienniteten for periodene med datoer er vurdert av en KI-modell ut fra "
+            + "reglene i avtalen (utdrag), og kontrollert i programkoden. Lønnen er slått opp i avtalens tabeller av "
+            + "programkoden. Arbeidsgiveren din avgjør ansienniteten.";
+
+    static final String AI_SENIORITY_FAILED_CAVEAT = "Vi klarte ikke å få en KI-vurdering av arbeidshistorikken mot "
+            + "avtalens regler. Ansienniteten er derfor beregnet med faste regler i programkoden.";
 
     static final String SCREENING_CAVEAT = "Deler av arbeidshistorikken din ble oppgitt som samlet tid uten datoer, "
             + "så dette er et foreløpig anslag. Nøyaktige start- og sluttdatoer, og dokumentasjon for hver periode, "
@@ -61,12 +72,15 @@ public class EstimateService {
     private final JobCategoryResolver jobCategories;
     private final CreditedSeniorityCalculator creditedCalculator;
     private final ConfidenceAssessor confidenceAssessor;
+    private final TariffRegister register;
+    private final SeniorityAdvisor seniorityAdvisor;
 
     public EstimateService(AgreementRepository agreements, SeniorityCalculator calculator,
                            ScreeningSeniorityCalculator screeningCalculator, SalaryEstimator salaryEstimator,
                            AgreementSuggestionService suggestions,
                            JobCategoryResolver jobCategories, CreditedSeniorityCalculator creditedCalculator,
-                           ConfidenceAssessor confidenceAssessor) {
+                           ConfidenceAssessor confidenceAssessor, TariffRegister register,
+                           SeniorityAdvisor seniorityAdvisor) {
         this.agreements = agreements;
         this.calculator = calculator;
         this.screeningCalculator = screeningCalculator;
@@ -75,6 +89,8 @@ public class EstimateService {
         this.jobCategories = jobCategories;
         this.creditedCalculator = creditedCalculator;
         this.confidenceAssessor = confidenceAssessor;
+        this.register = register;
+        this.seniorityAdvisor = seniorityAdvisor;
     }
 
     private record AgreementChoice(Agreement agreement, AgreementSuggestionInfo suggestion) {
@@ -95,7 +111,15 @@ public class EstimateService {
         validateExperiences(request, job, agreement.rules());
         validateScreening(request.screening());
 
-        SeniorityResult dated = calculator.calculate(request.experiences(), job, agreement.rules());
+        SeniorityResult byCode = calculator.calculate(request.experiences(), job, agreement.rules());
+        Optional<String> rulesText = register.findByAgreementId(agreement.id())
+                .map(TariffRegister.Entry::ansiennitetsregler).filter(r -> !r.isBlank());
+        boolean modelAssessmentTried = seniorityAdvisor.active() && rulesText.isPresent()
+                && !request.experiences().isEmpty();
+        Optional<SeniorityResult> byModel = modelAssessmentTried
+                ? seniorityAdvisor.assess(agreement.name(), rulesText.get(), job, request.experiences(), byCode)
+                : Optional.empty();
+        SeniorityResult dated = byModel.orElse(byCode);
         int datedCount = request.experiences().size();
         SeniorityResult seniority = screeningCalculator.combine(dated, datedCount, request.screening(), job,
                 agreement.rules());
@@ -139,6 +163,11 @@ public class EstimateService {
             caveats.add(job.note().trim());
         }
         caveats.addAll(agreement.caveats());
+        if (byModel.isPresent()) {
+            caveats.add(AI_SENIORITY_CAVEAT);
+        } else if (modelAssessmentTried) {
+            caveats.add(AI_SENIORITY_FAILED_CAVEAT);
+        }
         if (screening.used()) {
             caveats.add(SCREENING_CAVEAT);
         }

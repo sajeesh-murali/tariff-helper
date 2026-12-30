@@ -1,9 +1,11 @@
-"""Exports columns B-G of the sheet 'Avtaler' in tariff_register.xlsm to
+"""Exports columns B-G and O of the sheet 'Avtaler' in tariff_register.xlsm to
 src/main/resources/register/tariff-avtaler.json (UTF-8).
 
 Usage: python -I tools/export_tariff_register.py <tariff_register.xlsm> <output.json>
 
 Columns B-G: Avtale-ID, Avtale, Hvem omfattes?, Avtaleparter, Typiske arbeidsgivere, Typiske yrker.
+Column O: "Relevant for beregning av ansiennitet - utvalgte utdrag" (the seniority rules, sent to the model that
+assesses the work history; "[...]" in the text marks left-out passages). Null when the cell is empty.
 "agreementId" is added here and is NOT from the Excel file: it links a register row to the agreement file in
 src/main/resources/agreements (placeholder agreements have no rules, so the code cannot calculate with them).
 """
@@ -37,7 +39,7 @@ def clean(value):
 
 wb = openpyxl.load_workbook(sys.argv[1], read_only=True, data_only=True)
 rows = []
-for row in wb["Avtaler"].iter_rows(min_row=6, min_col=2, max_col=7, values_only=True):
+for row in wb["Avtaler"].iter_rows(min_row=6, min_col=2, max_col=15, values_only=True):
     if not row[0]:
         continue
     rows.append({
@@ -48,6 +50,7 @@ for row in wb["Avtaler"].iter_rows(min_row=6, min_col=2, max_col=7, values_only=
         "avtaleparter": clean(row[3]),
         "typiskeArbeidsgivere": clean(row[4]),
         "typiskeYrker": clean(row[5]),
+        "ansiennitetsregler": clean(row[13]) or None,
     })
 with open(sys.argv[2], "w", encoding="utf-8", newline="\n") as out:
     json.dump(rows, out, ensure_ascii=False, indent=2)

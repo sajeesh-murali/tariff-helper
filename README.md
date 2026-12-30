@@ -314,8 +314,15 @@ the model. The limiter is in memory and per instance, so with several instances 
 - Error responses name the invalid field but never echo submitted values.
 - `workType`, `country`, `employerName` and `jobTitle` accept only safe characters, because they may be placed in an
   LLM prompt. The employer name is never logged.
-- With a hosted provider (`LLM_PROVIDER=llama` with a hosted `LLAMA_BASE_URL`, `openai` or `anthropic`), the work
-  history and current pay from the form are never sent to that provider: the estimate (Step 2) makes no model call.
+- **Owner decision: the dated work history goes to the model.** The estimate (Step 2) sends one call with the seniority
+  rules of the agreement (column O of the tariff register) and, for each dated period, kind, country, relevance,
+  `workType`, start and end month and the entered length. No employer names, no pay, no payslip values. The model
+  decides the months that count; the code checks them (never more than entered, no calendar month counted twice, a
+  plain-text note) and looks up the pay step itself. A failed or rejected answer falls back to the code's own
+  calculation (`SeniorityCalculator`) with a caveat. The undated screening answers stay in code. With `LLM_PROVIDER=stub`
+  nothing is sent. The page's privacy text says so.
+- With a hosted provider (`LLM_PROVIDER=llama` with a hosted `LLAMA_BASE_URL`, `openai` or `anthropic`), the current pay
+  from the form is never sent to that provider.
   When the rules cannot match the employer, the employer name and job title (and nothing else) are sent for the agreement suggestion (Step 1).
   Payslip values typed into the estimate (stillingskode, lønnstrinn, ansiennitetsdato) are never sent; only the code's
   conclusion is. **If a payslip (PDF or picture) is uploaded to `POST /api/payslips/parse`, the whole file is sent to

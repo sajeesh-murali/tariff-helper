@@ -15,7 +15,10 @@ import com.tariffhelper.llm.OpenRouterChatApi;
 import com.tariffhelper.llm.OpenRouterProperties;
 import com.tariffhelper.llm.ChatPayslipFieldExtractor;
 import com.tariffhelper.llm.PayslipFieldExtractor;
+import com.tariffhelper.llm.ChatSeniorityAdvisor;
 import com.tariffhelper.llm.PromptBuilder;
+import com.tariffhelper.llm.SeniorityAdvisor;
+import com.tariffhelper.llm.StubSeniorityAdvisor;
 import com.tariffhelper.llm.StubAgreementSuggester;
 import com.tariffhelper.llm.StubPayslipFieldExtractor;
 import org.springframework.beans.factory.ObjectProvider;
@@ -55,6 +58,13 @@ public class LlmConfig {
     public AgreementSuggester agreementSuggester(ObjectProvider<ChatApi> api, PromptBuilder promptBuilder) {
         ChatApi chatApi = api.getIfAvailable();
         return chatApi == null ? new StubAgreementSuggester() : new ChatAgreementSuggester(chatApi, promptBuilder);
+    }
+
+    /** Assesses the work history against the agreement's seniority rules; with STUB the code's calculation is used. */
+    @Bean
+    public SeniorityAdvisor seniorityAdvisor(ObjectProvider<ChatApi> api, PromptBuilder promptBuilder) {
+        ChatApi chatApi = api.getIfAvailable();
+        return chatApi == null ? new StubSeniorityAdvisor() : new ChatSeniorityAdvisor(chatApi, promptBuilder);
     }
 
     /**

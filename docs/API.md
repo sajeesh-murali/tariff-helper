@@ -9,10 +9,10 @@ Request and response bodies are JSON (`Content-Type: application/json`), except 
 | Method | Path | Purpose | Calls an LLM? | Rate limited? |
 |---|---|---|---|---|
 | GET | `/api/agreements` | List agreements and job categories. Kept, but not used by the web page | No | No |
-| POST | `/api/estimates` | Calculate seniority and minimum pay from a work history | Yes, to write the explanation (and to suggest the agreement if needed) | Yes |
+| POST | `/api/estimates` | Calculate seniority and minimum pay from a work history | Yes: the dated work history (no employer names, no pay) with the agreement's seniority rules, for the months of seniority; and the employer name and job title to suggest the agreement if needed | Yes |
 | POST | `/api/payslips/parse` | Read the form values from a payslip (PDF, JPG, PNG, WebP, TIFF, HEIC or HEIF) and suggest the agreement from the employer, for the person to check | Yes: the whole payslip (unredacted), then (only if Claude chose no agreement) the employer name and job title | Yes |
 
-Principle behind all of them: **the code calculates, the LLM only explains or suggests.** Seniority, pay steps,
+Principle behind all of them: **the code calculates pay, the LLM suggests or reads.** Pay steps, salaries,
 differences, credited years and confidence levels are computed in Java from `src/main/resources/agreements/*.yaml`.
 The LLM never produces or changes a number, and anything it returns is checked against an allowlist before use.
 
@@ -76,6 +76,15 @@ Example (shortened):
 ### Purpose
 The main endpoint. Given a person's work history and current pay, it works out how many years of seniority count under
 the agreement, the minimum pay that seniority gives, and how that compares with what the person earns now.
+
+**Seniority months (owner decision).** For the dated work history, `ChatSeniorityAdvisor` sends the model the agreement's
+seniority rules (column O of the sheet "Avtaler", `register/tariff-avtaler.json`) and, per period, kind, country,
+relevance, `workType`, start and end month and the entered length. The model answers months that count and months that
+count only if the employer accepts them, with a short note. The code rejects the whole answer if a period gets more months
+than were entered, if a calendar month would count twice over all periods, or if a number is missing or not whole; it
+then uses `SeniorityCalculator` and adds a caveat. The notes pass a character whitelist. Pay and pay steps are looked up in
+code from the months. The undated screening answers are always handled in code. With `LLM_PROVIDER=stub` the code
+calculation is used and nothing is sent.
 
 ### Request
 See `requests/sample-estimate.json` and `requests/sample-estimate-employer.json`.
@@ -378,7 +387,7 @@ The payslip is sent whole to Claude Sonnet (`CLAUDE_MODEL`, default `claude-sonn
    to 7 digits; `ansiennitetsdato` as `yyyy-MM` between 1950-01 and now. `tariffavtaleId` must be a row of the register, and
    that row must map to an agreement file (`agreementId` in the register file; every row has one, and rows for agreements without rules, such as NHO,
    map to placeholder agreements that give no estimate). The job category must belong to that agreement.
-4. **Calculate** (code, not the model). With no yearly salary, a full-time monthly salary times 12 is used; otherwise the
+4. **Calculate** (code, not the model). (Pay and pay steps are always code. The seniority months of an estimate are a separate model call, see `POST /api/estimates`.) With no yearly salary, a full-time monthly salary times 12 is used; otherwise the
    monthly amount paid for the person's own position is divided by `positionPercent` (1 to 100) and multiplied by 12.
    A result outside 10,000 to 5,000,000 is refused, and without a percentage nothing is guessed. These values get the status
    `calculated`. A 0% position in Oslo kommune with a lønnstrinn but no salary gets the full-time salary from the agreement's
@@ -454,7 +463,7 @@ Only the two POST endpoints that can call the LLM are limited. They share one bu
 
 Nothing is stored. Request and response bodies, prompts and model answers are never logged. Free text (`employerName`,
 `jobTitle`, `workType`) is restricted by a character whitelist and placed in `<user_data>` tags that the system prompt
-treats as data. The payslip values typed into `POST /api/estimates` are never sent to the LLM. An uploaded payslip (PDF or picture)
+treats as data. The payslip values typed into `POST /api/estimates` (stillingskode, lønnstrinn, ansiennitetsdato, pay) are never sent to the LLM; the dated work history is, for the seniority months (see that endpoint), without employer names. An uploaded payslip (PDF or picture)
 is never stored. **It is sent whole to Claude (Anthropic), directly or through OpenRouter, to be read**, including any name, fødselsnummer, address and
 account number on it, because a picture cannot be redacted first (section 3). The employer name and job title read from it
 are sent to the LLM again only when Claude chose no agreement.
