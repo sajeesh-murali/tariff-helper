@@ -82,7 +82,7 @@
   },
   {
     "id": "VIRKE-SPES",
-    "agreementId": null,
+    "agreementId": "virke-spesialisthelse",
     "navn": "Virke – Landsoverenskomst for spesialisthelsetjenesten",
     "hvemOmfattes": "Tariffbundne virksomheter innen spesialisthelsetjenesten og andre særskilt avtalte virksomheter. Kontroller arbeidsforholdet etter § 1.",
     "avtaleparter": "Hovedorganisasjonen Virke og forbundene under LO, YS og parallellavtalen, blant andre Fagforbundet, FO, Delta, Parat, NSF og Utdanningsforbundet. Alle forbund står i forordet, s. 2–3.",
@@ -91,7 +91,7 @@
   },
   {
     "id": "NHO-481",
-    "agreementId": null,
+    "agreementId": "nho-helse-481",
     "navn": "NHO Geneo – Helse- og omsorgsoverenskomsten nr. 481",
     "hvemOmfattes": "Arbeidstakere under avtale 481 i private helse- og omsorgsbedrifter. Kontroller tariffbinding og eventuell parallellavtale.",
     "avtaleparter": "NHO og NHO Geneo med LO og Fagforbundet.",
@@ -100,7 +100,7 @@
   },
   {
     "id": "NHO-527",
-    "agreementId": null,
+    "agreementId": "nho-pleie-527",
     "navn": "NHO Geneo – Pleie- og omsorgsoverenskomsten nr. 527",
     "hvemOmfattes": "NSF-medlemmer i tariffbundne private virksomheter med pleie og omsorg som hovedaktivitet.",
     "avtaleparter": "NHO og NHO Geneo med Norsk Sykepleierforbund.",
@@ -109,7 +109,7 @@
   },
   {
     "id": "SPEKTER13",
-    "agreementId": null,
+    "agreementId": "spekter-omrade-13",
     "navn": "Spekter – område 13, sykehus med driftsavtale",
     "hvemOmfattes": "Blant annet Diakonhjemmet Sykehus og Lovisenberg Diakonale Sykehus. Velg riktig forbund og lokal B-del.",
     "avtaleparter": "Spekter og de respektive forbundene, blant andre NSF, LO-forbundene og Delta.",
@@ -118,7 +118,7 @@
   },
   {
     "id": "VIRKE-UTD",
-    "agreementId": null,
+    "agreementId": "virke-utdanning",
     "navn": "Virke – Landsoverenskomst for utdanning",
     "hvemOmfattes": "Blant annet ansatte ved tariffbundne grunnskoler, videregående skoler og folkehøyskoler.",
     "avtaleparter": "Hovedorganisasjonen Virke og forbundene under LO, YS og parallellavtalen, blant andre Fagforbundet, FO, Delta, Parat, NSF og Utdanningsforbundet. Alle forbund står i forordet, s. 2–3.",
@@ -127,7 +127,7 @@
   },
   {
     "id": "SPEKTER12-NOR",
-    "agreementId": null,
+    "agreementId": "spekter-norlandia",
     "navn": "Spekter – Norlandia Barnehagene, del B",
     "hvemOmfattes": "Fagforbundets medlemmer i omfattede Norlandia-barnehager og Kidsa Barnehager AS. Andre forbund har egne avtaler.",
     "avtaleparter": "Norlandias virksomheter med barnehagedrift og Kidsa Barnehager AS med Fagforbundet.",

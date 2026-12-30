@@ -32,7 +32,7 @@ is worked out from the payslip.
 - Claude also chooses the tariffavtale by comparing the payslip with the tariff register that is sent along in the system
   prompt: columns B to G of the sheet "Avtaler" in `tariff_register.xlsm` (who is covered, parties, typical employers and
   occupations), kept as `src/main/resources/register/tariff-avtaler.json` (regenerate with `tools/export_tariff_register.py`).
-  The answer must be a row of the register that maps to a modelled agreement, otherwise the agreement is suggested from the
+  The answer must be a row of the register (each row has an agreement file; those without rules are placeholders), otherwise the agreement is suggested from the
   employer name (see below). The person only checks the values and answers the
   work-history questions.
 

@@ -51,7 +51,7 @@ class EstimateApiIntegrationTest {
     void listsAgreementsWithoutExposingInternalRules() throws Exception {
         mvc.perform(get("/api/agreements"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(8))
+                .andExpect(jsonPath("$.length()").value(14))
                 .andExpect(jsonPath("$[?(@.id=='ks-hta')].status", hasItem("available")))
                 .andExpect(jsonPath("$[?(@.id=='oslo-kommune')].status", hasItem("available")))
                 .andExpect(jsonPath("$[?(@.id=='staten')].status", hasItem("placeholder")))

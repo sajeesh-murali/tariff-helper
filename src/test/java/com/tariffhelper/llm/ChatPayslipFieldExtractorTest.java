@@ -231,12 +231,12 @@ class ChatPayslipFieldExtractorTest {
     }
 
     @Test
-    void aRegisterRowForAnAgreementTheApplicationDoesNotModelGivesNoAgreement() {
+    void aRegisterRowForAPlaceholderAgreementGivesThatAgreementButNoJobCategory() {
         PayslipReading reading = read(json("tariffavtaleId", "\"NHO-481\"", "agreementConfidence", "\"high\"",
                 "jobCategory", "\"nurse\""));
 
-        assertThat(reading.agreementId()).isNull();
-        assertThat(reading.agreementConfidence()).isEqualTo(ConfidenceLevel.UNKNOWN);
+        assertThat(reading.agreementId()).isEqualTo("nho-helse-481");
+        assertThat(reading.agreementConfidence()).isEqualTo(ConfidenceLevel.HIGH);
         assertThat(reading.jobCategory()).isNull();
     }
 

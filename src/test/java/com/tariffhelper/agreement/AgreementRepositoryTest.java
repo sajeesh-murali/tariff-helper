@@ -36,8 +36,9 @@ class AgreementRepositoryTest {
     @Test
     void loadsAllAgreements() {
         assertThat(repository.findAll()).extracting(Agreement::id)
-                .containsExactly("fus", "ks-hta", "oslo-kommune", "pbl", "spekter", "staten",
-                        "virke-barnehager", "virke-helse");
+                .containsExactly("fus", "ks-hta", "nho-helse-481", "nho-pleie-527", "oslo-kommune", "pbl", "spekter",
+                        "spekter-norlandia", "spekter-omrade-13", "staten", "virke-barnehager", "virke-helse",
+                        "virke-spesialisthelse", "virke-utdanning");
     }
 
     @Test

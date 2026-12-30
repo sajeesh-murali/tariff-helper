@@ -5,7 +5,7 @@ Usage: python -I tools/export_tariff_register.py <tariff_register.xlsm> <output.
 
 Columns B-G: Avtale-ID, Avtale, Hvem omfattes?, Avtaleparter, Typiske arbeidsgivere, Typiske yrker.
 "agreementId" is added here and is NOT from the Excel file: it links a register row to the agreement file in
-src/main/resources/agreements (null = the agreement is not modelled, so the code cannot calculate with it).
+src/main/resources/agreements (placeholder agreements have no rules, so the code cannot calculate with them).
 """
 import json
 import sys
@@ -22,6 +22,12 @@ AGREEMENT_FOR = {
     "VIRKE-BHG": "virke-barnehager",
     "FUS-2024": "fus",
     "VIRKE-HS": "virke-helse",
+    "VIRKE-SPES": "virke-spesialisthelse",
+    "NHO-481": "nho-helse-481",
+    "NHO-527": "nho-pleie-527",
+    "SPEKTER13": "spekter-omrade-13",
+    "VIRKE-UTD": "virke-utdanning",
+    "SPEKTER12-NOR": "spekter-norlandia",
 }
 
 

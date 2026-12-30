@@ -74,7 +74,7 @@ class PromptBuilderTest {
         int oslo = system.indexOf("Id: OSLO-2026");
 
         assertThat(system.substring(ks, oslo)).contains("Job categories (jobCategory ids):").contains("nurse = Sykepleier");
-        // a row that is not modelled has no categories to offer
+        // a placeholder agreement has no categories to offer
         int nho = system.indexOf("Id: NHO-481");
         assertThat(system.substring(nho, system.indexOf("Id: NHO-527"))).doesNotContain("Job categories");
     }

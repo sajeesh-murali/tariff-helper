@@ -38,6 +38,11 @@ class TariffRegisterTest {
     }
 
     @Test
+    void everyRegisterRowMapsToAnAgreementFile() {
+        assertThat(register.findAll()).allSatisfy(e -> assertThat(e.agreementId()).as(e.id()).isNotNull());
+    }
+
+    @Test
     void everyModelledAgreementCanBeReachedFromTheRegister() {
         agreements.findAll().forEach(a -> assertThat(register.findAll())
                 .as(a.id()).anyMatch(e -> a.id().equals(e.agreementId())));

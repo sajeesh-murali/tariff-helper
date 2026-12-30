@@ -1,0 +1,11 @@
+# NHO Geneo – Pleie- og omsorgsoverenskomsten nr. 527 (register id NHO-527 in the tariff register, sheet Avtaler of tariff_register.xlsm).
+# NOT modelled yet: no seniority rules or pay tables have been read for this agreement, so no estimate is given.
+# It exists so that a payslip from an employer under this agreement can show the right tariffavtale.
+# To finish: the agreement text (seniority rules) and the current minimum pay tables are needed, with sources.
+id: nho-pleie-527
+name: "NHO Geneo – Pleie- og omsorgsoverenskomsten nr. 527"
+sector: private-health
+status: placeholder
+unavailableReason: >-
+  We have not yet modelled this agreement, so we cannot give an estimate. We prefer no estimate to a wrong one.
+  Ask your employer or union representative how your earlier experience was counted.

@@ -36,7 +36,7 @@ A JSON array. One element per agreement:
 
 | Field | Type | Meaning |
 |---|---|---|
-| `id` | string | Agreement id. Use it as `agreementId` in `POST /api/estimates`. Currently `fus`, `ks-hta`, `oslo-kommune`, `pbl`, `spekter`, `staten`, `virke-barnehager`, `virke-helse`. |
+| `id` | string | Agreement id. Use it as `agreementId` in `POST /api/estimates`. Currently `fus`, `ks-hta`, `nho-helse-481`, `nho-pleie-527`, `oslo-kommune`, `pbl`, `spekter`, `spekter-norlandia`, `spekter-omrade-13`, `staten`, `virke-barnehager`, `virke-helse`, `virke-spesialisthelse`, `virke-utdanning`. |
 | `name` | string | Display name, for example `KS Hovedtariffavtale (municipalities)`. |
 | `sector` | string | `municipal`, `municipal-oslo`, `health-trusts` or `state`. |
 | `status` | string | `available` (estimates work) or `placeholder` (listed, but `POST /api/estimates` returns `422`). |
@@ -376,8 +376,8 @@ The payslip is sent whole to Claude Sonnet (`CLAUDE_MODEL`, default `claude-sonn
    dropped. `employerName` 2 to 100 and `jobTitle` 2 to 60 characters from the estimate form's character whitelist;
    `positionPercent` 0 to 100 with up to two decimals; `lonnstrinn` 1 to 100; `annualSalaryFullTime` 1 to 5,000,000 NOK (up to two decimals, rounded by the code to whole NOK); `stillingskode` up
    to 7 digits; `ansiennitetsdato` as `yyyy-MM` between 1950-01 and now. `tariffavtaleId` must be a row of the register, and
-   that row must map to an agreement file (`agreementId` in the register file; rows for agreements that are not modelled,
-   such as NHO, give no agreement). The job category must belong to that agreement.
+   that row must map to an agreement file (`agreementId` in the register file; every row has one, and rows for agreements without rules, such as NHO,
+   map to placeholder agreements that give no estimate). The job category must belong to that agreement.
 4. **Calculate** (code, not the model). With no yearly salary, a full-time monthly salary times 12 is used; otherwise the
    monthly amount paid for the person's own position is divided by `positionPercent` (1 to 100) and multiplied by 12.
    A result outside 10,000 to 5,000,000 is refused, and without a percentage nothing is guessed. These values get the status
