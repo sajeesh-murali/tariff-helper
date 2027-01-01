@@ -28,7 +28,11 @@ import java.util.List;
  * employerName; without jobCategory it is derived from stillingskode or jobTitle.
  * stillingskode, lonnstrinn and ansiennitetsdato come from the payslip (optional), typed in or filled from
  * POST /api/payslips/parse after the person checked them. They are used only to compare with the calculated
- * seniority, and are never sen     t to the LLM by this endpoint.
+ * seniority, and are never sent to the LLM by this endpoint.
+ *
+ * jobCategory is the lønnsgruppe id for agreements in the tariff register (for example "KS-05").
+ * suggestedAgreementId and suggestedJobCategory are what the AI suggested on the form, sent back unchanged. They are
+ * only kept, with the person's final choice, in the feedback log (SuggestionFeedbackLog) and never change the estimate.
  */
 public record EstimateRequest(
         @Size(max = 40) String agreementId,
@@ -42,7 +46,18 @@ public record EstimateRequest(
         @Min(1) @Max(100) Integer lonnstrinn,
         YearMonth ansiennitetsdato,
         // Optional answers to the questions asked before the estimate, as total time without dates.
-        @Valid ScreeningDto screening) {
+        @Valid ScreeningDto screening,
+        @Pattern(regexp = "^[A-Za-z0-9_-]{1,60}$", message = "must be an id") String suggestedAgreementId,
+        @Pattern(regexp = "^[A-Za-z0-9_-]{1,60}$", message = "must be an id") String suggestedJobCategory) {
+
+    /** The form without the AI's suggestions. */
+    public EstimateRequest(String agreementId, String jobCategory, BigDecimal positionPercent,
+                           BigDecimal currentAnnualSalary, List<ExperienceDto> experiences,
+                           String employerName, String jobTitle, String stillingskode, Integer lonnstrinn,
+                           YearMonth ansiennitetsdato, ScreeningDto screening) {
+        this(agreementId, jobCategory, positionPercent, currentAnnualSalary, experiences,
+                employerName, jobTitle, stillingskode, lonnstrinn, ansiennitetsdato, screening, null, null);
+    }
 
     /** The form without the screening answers. */
     public EstimateRequest(String agreementId, String jobCategory, BigDecimal positionPercent,
@@ -50,13 +65,13 @@ public record EstimateRequest(
                            String employerName, String jobTitle, String stillingskode, Integer lonnstrinn,
                            YearMonth ansiennitetsdato) {
         this(agreementId, jobCategory, positionPercent, currentAnnualSalary, experiences,
-                employerName, jobTitle, stillingskode, lonnstrinn, ansiennitetsdato, null);
+                employerName, jobTitle, stillingskode, lonnstrinn, ansiennitetsdato, null, null, null);
     }
 
     /** The original form without employer, payslip or screening fields. */
     public EstimateRequest(String agreementId, String jobCategory, BigDecimal positionPercent,
                            BigDecimal currentAnnualSalary, List<ExperienceDto> experiences) {
         this(agreementId, jobCategory, positionPercent, currentAnnualSalary, experiences,
-                null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null);
     }
 }

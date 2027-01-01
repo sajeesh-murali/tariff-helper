@@ -23,17 +23,15 @@ class JobCategoryResolverTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "sykepleier, nurse",
-            "Nurse, nurse",
-            "Spesialsykepleier, specialist_nurse",
-            "barnehagelærer, kindergarten_teacher",
-            "Helsefagarbeider, health_care_worker",
-            "Barnehageassistent, kindergarten_assistant",
-            "assistent, care_assistant",
-            "Pleieassistent, care_assistant"})
-    void ksTitlesMapToCategories(String title, String expected) {
-        assertThat(resolver.fromJobTitle(ks(), title)).contains(expected);
+    @CsvSource({"sykepleier, nurse", "Nurse, nurse", "Spesialsykepleier, specialist_nurse"})
+    void osloTitlesMapToCategories(String title, String expected) {
+        assertThat(resolver.fromJobTitle(oslo(), title)).contains(expected);
+    }
+
+    @Test
+    void ksOffersLonnsgrupperSoTheTitleIsNeverTurnedIntoOne() {
+        assertThat(resolver.fromJobTitle(ks(), "sykepleier")).isEmpty();
+        assertThat(resolver.fromJobTitle(ks(), "Helsefagarbeider")).isEmpty();
     }
 
     @Test

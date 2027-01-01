@@ -19,31 +19,9 @@ sector: private-kindergarten
 status: available
 effectiveFrom: "2026-05-01"
 
-jobCategories:
-  - id: kindergarten_assistant
-    label: Barnehageassistent
-    educationRequired: false
-    salaryGroup: "assistant"
-    note: >-
-      We assumed this position has no specific education requirement. Check the position code in your employment contract.
-  - id: skilled_worker
-    label: Fagarbeider, barne- og ungdomsarbeider eller barnepleier
-    educationRequired: true
-    salaryGroup: "skilled-worker"
-    note: >-
-      We assumed a position that requires a trade certificate (fagbrev) counts as having an education requirement. This has not been confirmed in the rules we found.
-  - id: kindergarten_teacher
-    label: Barnehagelærer
-    educationRequired: true
-    salaryGroup: "kindergarten-teacher"
-  - id: pedagogical_leader
-    label: Pedagogisk leder
-    educationRequired: true
-    salaryGroup: "pedagogical-leader"
-  - id: special_educator
-    label: Spesialutdannet
-    educationRequired: true
-    salaryGroup: "special-educator"
+# jobCategories (the lønnsgrupper) and salaryLadders (the pay tables) are not kept in this file. They come from
+# the tariff register (Lansi_tariffregister.xlsx, sheets Lønnsgrupper and Lønnstabeller) and are loaded by
+# SalaryGroupRegister. Change them in the Excel file and export again with tools/export_tariff_register.py.
 
 rules:
   careWorkMaxYears: 3
@@ -51,39 +29,6 @@ rules:
   # All earlier public and private service counts in full: no split by education or relevance.
   privateService: ALWAYS_FULL
   homeWork: IF_NO_EDUCATION_REQUIREMENT
-
-# Minimum annual pay at 100% position, from 1 May 2026 (preliminary). Pay steps up from 4, 8, 10 and 16 completed years.
-salaryLadders:
-  "assistant": # Assistant
-    - { fromYears: 0, annualSalary: 420500 }
-    - { fromYears: 4, annualSalary: 427800 }
-    - { fromYears: 8, annualSalary: 440900 }
-    - { fromYears: 10, annualSalary: 483000 }
-    - { fromYears: 16, annualSalary: 519300 }
-  "skilled-worker": # Fagarbeider / barnepleier
-    - { fromYears: 0, annualSalary: 478400 }
-    - { fromYears: 4, annualSalary: 489000 }
-    - { fromYears: 8, annualSalary: 501600 }
-    - { fromYears: 10, annualSalary: 543700 }
-    - { fromYears: 16, annualSalary: 559900 }
-  "kindergarten-teacher": # Barnehagelærer
-    - { fromYears: 0, annualSalary: 558400 }
-    - { fromYears: 4, annualSalary: 562800 }
-    - { fromYears: 8, annualSalary: 577400 }
-    - { fromYears: 10, annualSalary: 634600 }
-    - { fromYears: 16, annualSalary: 651800 }
-  "pedagogical-leader": # Pedagogisk leder
-    - { fromYears: 0, annualSalary: 593400 }
-    - { fromYears: 4, annualSalary: 597800 }
-    - { fromYears: 8, annualSalary: 612400 }
-    - { fromYears: 10, annualSalary: 670100 }
-    - { fromYears: 16, annualSalary: 687300 }
-  "special-educator": # Spesialutdannet
-    - { fromYears: 0, annualSalary: 594200 }
-    - { fromYears: 4, annualSalary: 602600 }
-    - { fromYears: 8, annualSalary: 613300 }
-    - { fromYears: 10, annualSalary: 671300 }
-    - { fromYears: 16, annualSalary: 689700 }
 
 rulesSummary: |
   Source: PBL Hovedtariffavtale 2024-2026, kap. 1 pkt. 10 "Ansiennitet".

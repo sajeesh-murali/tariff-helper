@@ -10,21 +10,18 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Derives a job category from a job title or an Oslo stillingskode. Only ever returns a category id
+ * Derives a job category from a job title or an Oslo stillingskode (Oslo kommune only). Only ever returns a category id
  * that exists in the given agreement.
  */
 @Component
 public class JobCategoryResolver {
 
-    // Longest keyword first, so "spesialsykepleier" wins over "sykepleier" and "barnehageassistent" over "assistent".
+    // Only for Oslo kommune, the one agreement whose job categories come from its own file. The other agreements offer
+    // lønnsgrupper from the tariff register, and the model suggests one of them from the payslip.
+    // Longest keyword first, so "spesialsykepleier" wins over "sykepleier".
     private static final List<Map.Entry<String, String>> TITLE_KEYWORDS = List.of(
-            Map.entry("barnehageassistent", "kindergarten_assistant"),
             Map.entry("spesialsykepleier", "specialist_nurse"),
-            Map.entry("helsefagarbeider", "health_care_worker"),
-            Map.entry("barnehagelærer", "kindergarten_teacher"),
-            Map.entry("pleieassistent", "care_assistant"),
             Map.entry("sykepleier", "nurse"),
-            Map.entry("assistent", "care_assistant"),
             Map.entry("nurse", "nurse"));
 
     // Oslo kommune stillingskoder, as named in the job category labels of oslo-kommune.yaml.

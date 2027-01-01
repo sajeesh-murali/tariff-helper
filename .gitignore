@@ -4,3 +4,4 @@ target/
 .vscode/
 .env
 application-local.yml
+data/

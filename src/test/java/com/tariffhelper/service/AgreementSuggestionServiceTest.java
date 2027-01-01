@@ -51,11 +51,12 @@ class AgreementSuggestionServiceTest {
     }
 
     @Test
-    void ksMunicipalityGetsTheKsJobCategory() {
+    void ksMunicipalityGetsNoJobCategoryFromTheTitleAlone() {
         SuggestResponse response = service.suggest("Bergen kommune", "Barnehageassistent");
 
         assertThat(response.suggestions().get(0).agreementId()).isEqualTo("ks-hta");
-        assertThat(response.suggestions().get(0).jobCategory()).isEqualTo("kindergarten_assistant");
+        // KS offers lønnsgrupper, which the model chooses from the payslip; a job title alone does not give one.
+        assertThat(response.suggestions().get(0).jobCategory()).isNull();
     }
 
     @Test

@@ -35,6 +35,10 @@ management:
       show-details: never
 
 app:
+  # The AI's suggestion (tariffavtale, lønnsgruppe) next to the person's final choice, one JSON line per estimate, to
+  # follow the accuracy over time. Ids only, no personal data (see SuggestionFeedbackLog). Empty = nothing is written.
+  feedback:
+    file: ${FEEDBACK_FILE:data/suggestion-feedback.jsonl}
   # Every estimate may cost a Claude call. Limits apply to POST /api/estimates only.
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED:true}

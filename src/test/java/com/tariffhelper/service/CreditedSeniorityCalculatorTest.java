@@ -67,12 +67,12 @@ class CreditedSeniorityCalculatorTest {
 
     @Test
     void ksHasNoStepNumbersSoOnlyAnsiennitetsdatoWorks() {
-        CreditedSeniority withDate = calculator.calculate(ladder("ks-hta", "201"), 26, YearMonth.of(2016, 10), NOW);
+        CreditedSeniority withDate = calculator.calculate(ladder("ks-hta", "KS-05"), 26, YearMonth.of(2016, 10), NOW);
         assertThat(withDate.creditedYears()).isEqualByComparingTo("10");
         assertThat(withDate.basis()).isEqualTo("ansiennitetsdato");
         assertThat(withDate.stepNumbersMissing()).isTrue();
 
-        CreditedSeniority withoutDate = calculator.calculate(ladder("ks-hta", "201"), 26, null, NOW);
+        CreditedSeniority withoutDate = calculator.calculate(ladder("ks-hta", "KS-05"), 26, null, NOW);
         assertThat(withoutDate.compared()).isFalse();
         assertThat(withoutDate.stepNumbersMissing()).isTrue();
     }

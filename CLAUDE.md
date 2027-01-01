@@ -19,7 +19,7 @@ collective agreement. Output is in Norwegian (bokmål). Read README.md for the c
    usable answer the code's `SeniorityCalculator` is used.
 2. **Agreement rules and pay tables live in `src/main/resources/agreements/*.yaml`.** Each has source comments.
    Do not change a rule or number without a source; ask the user first. `AgreementRepositoryTest` checks the pay tables.
-3. **Privacy.** Nothing is stored. Never log request or response bodies, prompts or model answers. Error messages must
+3. **Privacy.** Nothing is stored, **except** (owner decision, business requirement) one anonymous line per successful estimate in `data/suggestion-feedback.jsonl` (`SuggestionFeedbackLog`): time, the AI's suggested tariffavtale and lønnsgruppe and the person's final ones, as ids only, so the accuracy of the suggestions can be followed. Nothing else, and nothing that links lines to one person. The privacy page says so. Never log request or response bodies, prompts or model answers. Error messages must
    not echo submitted values. Send the LLM the minimum data needed. **One exception, decided by the owner:** an
    uploaded payslip (PDF or picture) is sent whole and unredacted to Claude Sonnet, either through OpenRouter
    (restricted to Anthropic as host) or directly to the Anthropic API, so it can be read
@@ -43,7 +43,7 @@ PromptBuilder; `ChatApi` implementations `OpenAiChatApi` for Llama and OpenAI, `
 the two that accept files; provider chosen by `LlmProvider`),
 `ocr` (HeicConverter: turns iPhone HEIC/HEIF pictures into PNG with ImageMagick before they are sent to Claude),
 `config` (LlmConfig wires the provider), `ratelimit`, `agreement` (YAML loader; TariffRegister loads
-`src/main/resources/register/tariff-avtaler.json`, exported from `tariff_register.xlsm` with `tools/export_tariff_register.py`).
+`src/main/resources/register/tariff-avtaler.json`, `lonnsgrupper.json` and `lonnstabeller.json`, exported from `Lansi_tariffregister.xlsx` with `tools/export_tariff_register.py`; `SalaryGroupRegister` gives KS, PBL, Virke barnehager and Virke helse their lønnsgrupper and pay tables, Oslo kommune and FUS keep their own files).
 
 ## Status of agreements
 KS, Oslo kommune (nurse groups) and the private PBL, Virke (kindergartens, health) and FUS agreements are modelled. The state, Spekter and six more register rows (NHO 481/527, Spekter område 13 and Norlandia, Virke spesialisthelse and utdanning) are placeholders: they let a payslip show the right tariffavtale, and an estimate returns 422 with `unavailableReason`.

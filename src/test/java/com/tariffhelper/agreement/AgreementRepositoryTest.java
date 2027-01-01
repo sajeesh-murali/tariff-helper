@@ -118,33 +118,68 @@ class AgreementRepositoryTest {
     @Test
     void ksPayLaddersMatchTheMay2026Table() {
         // steps: 0, 6, 8, 10, 16 years
-        assertLadder("101", 418_600, 421_600, 429_700, 476_000, 515_800);
-        assertLadder("102", 475_300, 479_500, 490_900, 534_700, 551_100);
-        assertLadder("201", 545_400, 558_400, 568_600, 620_800, 639_900);
-        assertLadder("202", 586_400, 601_800, 622_000, 647_900, 673_200);
+        assertLadder("KS-01", 418_600, 421_600, 429_700, 476_000, 515_800);
+        assertLadder("KS-02", 475_300, 479_500, 490_900, 534_700, 551_100);
+        assertLadder("KS-05", 545_400, 558_400, 568_600, 620_800, 639_900);
+        assertLadder("KS-06", 586_400, 601_800, 622_000, 647_900, 673_200);
     }
 
     @Test
     void ksPayLaddersMatchThePublishedStepIncreases() {
-        assertIncreases("101", 3_000, 8_100, 46_300, 39_800);
-        assertIncreases("102", 4_200, 11_400, 43_800, 16_400);
-        assertIncreases("201", 13_000, 10_200, 52_200, 19_100);
-        assertIncreases("202", 15_400, 20_200, 25_900, 25_300);
+        assertIncreases("KS-01", 3_000, 8_100, 46_300, 39_800);
+        assertIncreases("KS-02", 4_200, 11_400, 43_800, 16_400);
+        assertIncreases("KS-05", 13_000, 10_200, 52_200, 19_100);
+        assertIncreases("KS-06", 15_400, 20_200, 25_900, 25_300);
     }
 
     @Test
-    void ksJobCategoriesAreMappedToTheRightGroupAndEducationFlag() {
-        JobCategory nurse = ks().findJobCategory("nurse").orElseThrow();
-        assertThat(nurse.requiresEducation()).isTrue();
-        assertThat(nurse.salaryGroup()).isEqualTo("201");
+    void ksOffersAllNineLonnsgrupperFromTheRegisterWithExamples() {
+        assertThat(ks().usesLonnsgrupper()).isTrue();
+        assertThat(ks().jobCategories()).extracting(JobCategory::id)
+                .containsExactly("KS-01", "KS-02", "KS-03", "KS-04", "KS-05", "KS-06", "KS-07", "KS-08", "KS-09");
+        JobCategory fagbrev = ks().findJobCategory("KS-02").orElseThrow();
+        assertThat(fagbrev.label()).isEqualTo("Fagbrev eller tilsvarende");
+        assertThat(fagbrev.examples()).contains("Helsefagarbeider");
+        assertThat(fagbrev.distinction()).isNotBlank();
+        // Every group offered has a pay table, and the tables come from the register, not from the file.
+        assertThat(ks().salaryLadders()).containsOnlyKeys("KS-01", "KS-02", "KS-03", "KS-04", "KS-05", "KS-06",
+                "KS-07", "KS-08", "KS-09");
+    }
 
-        JobCategory teacher = ks().findJobCategory("kindergarten_teacher").orElseThrow();
-        assertThat(teacher.requiresEducation()).isTrue();
-        assertThat(teacher.salaryGroup()).isEqualTo("201");
+    @Test
+    void ksGroupsThatThePayslipAgreementsDidNotModelBeforeAreInTheRegisterTable() {
+        assertLadder("KS-03", 497_300, 501_500, 512_900, 554_700, 572_500);
+        assertLadder("KS-04", 517_300, 521_500, 532_900, 574_700, 592_500);
+        assertLadder("KS-07", 624_700, 638_900, 652_300, 686_000, 735_300);
+        assertLadder("KS-08", 655_800, 676_700, 687_500, 723_100, 797_500);
+        assertLadder("KS-09", 676_200, 697_400, 711_000, 746_600, 833_300);
+    }
 
-        JobCategory assistant = ks().findJobCategory("kindergarten_assistant").orElseThrow();
-        assertThat(assistant.requiresEducation()).isFalse();
-        assertThat(assistant.salaryGroup()).isEqualTo("101");
+    @Test
+    void educationIsRequiredForEveryGroupExceptTheOnesWithoutFormalEducation() {
+        assertThat(ks().findJobCategory("KS-01").orElseThrow().requiresEducation()).isFalse();
+        assertThat(ks().findJobCategory("KS-02").orElseThrow().requiresEducation()).isTrue();
+        assertThat(ks().findJobCategory("KS-05").orElseThrow().requiresEducation()).isTrue();
+        Agreement pbl = repository.findById("pbl").orElseThrow();
+        assertThat(pbl.findJobCategory("PBL-1").orElseThrow().requiresEducation()).isFalse();
+        assertThat(pbl.findJobCategory("PBL-3").orElseThrow().requiresEducation()).isTrue();
+    }
+
+    @Test
+    void onlyCandidateGroupsWithPublishedPayAreOffered() {
+        // PBL-6 (styrer) is "manual": the pay depends on the number of årsverk, so it is not offered.
+        Agreement pbl = repository.findById("pbl").orElseThrow();
+        assertThat(pbl.jobCategories()).extracting(JobCategory::id)
+                .containsExactly("PBL-1", "PBL-2", "PBL-3", "PBL-4", "PBL-5");
+        // FUS is historical in the register, so it keeps the table of its own file.
+        Agreement fus = repository.findById("fus").orElseThrow();
+        assertThat(fus.usesLonnsgrupper()).isFalse();
+        assertThat(oslo().usesLonnsgrupper()).isFalse();
+    }
+
+    @Test
+    void theEffectiveDateComesFromThePayTable() {
+        assertThat(ks().effectiveFrom()).isEqualTo("2026-05-01");
     }
 
     @Test
@@ -164,32 +199,32 @@ class AgreementRepositoryTest {
     @Test
     void pblPayMatchesTheMay2026MediationTable() {
         // steps: 0, 4, 8, 10, 16 years (preliminary table, member vote pending when sourced)
-        assertLadder("pbl", "assistant", new int[] {0, 4, 8, 10, 16}, 420_500, 427_800, 440_900, 483_000, 519_300);
-        assertLadder("pbl", "skilled-worker", new int[] {0, 4, 8, 10, 16}, 478_400, 489_000, 501_600, 543_700, 559_900);
-        assertLadder("pbl", "kindergarten-teacher", new int[] {0, 4, 8, 10, 16}, 558_400, 562_800, 577_400, 634_600, 651_800);
-        assertLadder("pbl", "pedagogical-leader", new int[] {0, 4, 8, 10, 16}, 593_400, 597_800, 612_400, 670_100, 687_300);
-        assertLadder("pbl", "special-educator", new int[] {0, 4, 8, 10, 16}, 594_200, 602_600, 613_300, 671_300, 689_700);
+        assertLadder("pbl", "PBL-1", new int[] {0, 4, 8, 10, 16}, 420_500, 427_800, 440_900, 483_000, 519_300);
+        assertLadder("pbl", "PBL-2", new int[] {0, 4, 8, 10, 16}, 478_400, 489_000, 501_600, 543_700, 559_900);
+        assertLadder("pbl", "PBL-3", new int[] {0, 4, 8, 10, 16}, 558_400, 562_800, 577_400, 634_600, 651_800);
+        assertLadder("pbl", "PBL-4", new int[] {0, 4, 8, 10, 16}, 593_400, 597_800, 612_400, 670_100, 687_300);
+        assertLadder("pbl", "PBL-5", new int[] {0, 4, 8, 10, 16}, 594_200, 602_600, 613_300, 671_300, 689_700);
         assertThat(repository.findById("pbl").orElseThrow().caveats()).anyMatch(c -> c.contains("avstemning"));
     }
 
     @Test
     void virkeAgreementsUseTheSharedMay2026Table() {
         int[] years = {0, 6, 8, 10, 16};
-        for (String id : List.of("virke-barnehager", "virke-helse")) {
-            assertLadder(id, "no-education", years, 418_600, 421_600, 429_700, 476_000, 515_800);
-            assertLadder(id, "skilled-worker", years, 475_300, 479_500, 490_900, 534_700, 551_100);
-            assertLadder(id, "3-year-degree", years, 545_400, 558_400, 568_600, 620_800, 639_900);
+        for (String[] ids : new String[][] {{"virke-barnehager", "VB"}, {"virke-helse", "VH"}}) {
+            assertLadder(ids[0], ids[1] + "-01", years, 418_600, 421_600, 429_700, 476_000, 515_800);
+            assertLadder(ids[0], ids[1] + "-02", years, 475_300, 479_500, 490_900, 534_700, 551_100);
+            assertLadder(ids[0], ids[1] + "-05", years, 545_400, 558_400, 568_600, 620_800, 639_900);
         }
     }
 
     @Test
-    void virkeJobCategoriesAreMappedToTheRightGroup() {
+    void virkeGroupsAreMappedToTheRightEducationFlag() {
         Agreement helse = repository.findById("virke-helse").orElseThrow();
-        assertThat(helse.findJobCategory("nurse").orElseThrow().salaryGroup()).isEqualTo("3-year-degree");
-        assertThat(helse.findJobCategory("care_assistant").orElseThrow().requiresEducation()).isFalse();
+        assertThat(helse.findJobCategory("VH-05").orElseThrow().requiresEducation()).isTrue();
+        assertThat(helse.findJobCategory("VH-01").orElseThrow().requiresEducation()).isFalse();
         Agreement bhg = repository.findById("virke-barnehager").orElseThrow();
-        assertThat(bhg.findJobCategory("kindergarten_teacher").orElseThrow().salaryGroup()).isEqualTo("3-year-degree");
-        assertThat(bhg.findJobCategory("kindergarten_assistant").orElseThrow().requiresEducation()).isFalse();
+        assertThat(bhg.findJobCategory("VB-05").orElseThrow().salaryGroup()).isEqualTo("VB-05");
+        assertThat(bhg.findJobCategory("VB-01").orElseThrow().requiresEducation()).isFalse();
     }
 
     @Test

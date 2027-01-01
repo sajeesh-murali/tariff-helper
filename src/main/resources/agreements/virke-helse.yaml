@@ -22,23 +22,9 @@ sector: private-health
 status: available
 effectiveFrom: "2026-05-01"
 
-jobCategories:
-  - id: nurse
-    label: Sykepleier
-    educationRequired: true
-    salaryGroup: "3-year-degree"
-  - id: health_care_worker
-    label: Helsefagarbeider
-    educationRequired: true
-    salaryGroup: "skilled-worker"
-    note: >-
-      We assumed a position that requires a trade certificate (fagbrev) counts as having an education requirement. This has not been confirmed in the rules we found.
-  - id: care_assistant
-    label: Pleie- eller omsorgsassistent
-    educationRequired: false
-    salaryGroup: "no-education"
-    note: >-
-      We assumed this position has no specific education requirement. Check the position code in your employment contract.
+# jobCategories (the lønnsgrupper) and salaryLadders (the pay tables) are not kept in this file. They come from
+# the tariff register (Lansi_tariffregister.xlsx, sheets Lønnsgrupper and Lønnstabeller) and are loaded by
+# SalaryGroupRegister. Change them in the Excel file and export again with tools/export_tariff_register.py.
 
 rules:
   careWorkMaxYears: 3
@@ -46,27 +32,6 @@ rules:
   # All earlier public and private service counts in full: no split by education or relevance.
   privateService: ALWAYS_FULL
   homeWork: IF_NO_EDUCATION_REQUIREMENT
-
-# Minimum annual pay at 100% position, from 1 May 2026. Pay steps up from 6, 8, 10 and 16 completed years.
-salaryLadders:
-  "no-education": # Positions without a specific education requirement
-    - { fromYears: 0, annualSalary: 418600 }
-    - { fromYears: 6, annualSalary: 421600 }
-    - { fromYears: 8, annualSalary: 429700 }
-    - { fromYears: 10, annualSalary: 476000 }
-    - { fromYears: 16, annualSalary: 515800 }
-  "skilled-worker": # Skilled-worker (fagarbeider) positions
-    - { fromYears: 0, annualSalary: 475300 }
-    - { fromYears: 6, annualSalary: 479500 }
-    - { fromYears: 8, annualSalary: 490900 }
-    - { fromYears: 10, annualSalary: 534700 }
-    - { fromYears: 16, annualSalary: 551100 }
-  "3-year-degree": # Positions requiring a 3-year university/college degree
-    - { fromYears: 0, annualSalary: 545400 }
-    - { fromYears: 6, annualSalary: 558400 }
-    - { fromYears: 8, annualSalary: 568600 }
-    - { fromYears: 10, annualSalary: 620800 }
-    - { fromYears: 16, annualSalary: 639900 }
 
 rulesSummary: |
   Source: Virke landsoverenskomst for helse- og sosiale tjenester, kap. 1 § 12 "Ansiennitet".

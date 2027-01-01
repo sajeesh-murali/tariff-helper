@@ -324,6 +324,8 @@ function applyPayslip(p) {
   if (p.agreement) {
     intake.agreementId = p.agreement.agreementId;
     intake.jobCategory = p.agreement.jobCategory || '';
+    // What the AI suggested, kept so the radio button can say "Vårt forslag" and the server can compare it with the final choice.
+    intake.aiJobCategory = p.agreement.jobCategory || '';
     // Remembered so the form can say the choice is a guess, for as long as the person has not changed it.
     intake.aiAgreementId = p.agreement.agreementId;
     intake.aiAgreementConfidence = String(p.agreement.confidence || '').toLowerCase();
@@ -354,9 +356,30 @@ function agreementSelect() {
     + `onchange="setAgreement(this.value)"><option value="">Jeg er usikker (finn ut fra arbeidsgiver)</option>${options}</select>${note}</div>`;
 }
 
+/** The word for the chosen group on the result page: Lønnsgruppe for register agreements, Stilling for Oslo kommune. */
+function jobKindLabel() {
+  const ag = agreementById(intake.agreementId);
+  return ag && ag.usesLonnsgrupper ? 'Lønnsgruppe' : 'Stilling';
+}
+
+/** Lønnsgruppe: one radio button per group of the chosen agreement, with example occupations in small grey text when the register has them. */
+function lonnsgruppeRadios(ag) {
+  const radios = ag.jobCategories.map(c => {
+    const suggested = intake.aiJobCategory === c.id && intake.agreementId === intake.aiAgreementId
+      ? '<span class="suggested">Vårt forslag</span>' : '';
+    const examples = c.examples ? `<span class="examples">${esc(c.examples)}</span>` : '';
+    return `<label class="option"><input type="radio" name="intake-lonnsgruppe" value="${esc(c.id)}" `
+      + `${intake.jobCategory === c.id ? 'checked' : ''} onchange="intakeField('jobCategory',this.value)">`
+      + `<span><b>${esc(c.label)}${suggested}</b>${examples}</span></label>`;
+  }).join('');
+  return `<fieldset class="lonnsgruppe"><legend>Lønnsgruppe</legend>`
+    + `<p class="small">Velg gruppen som passer best til stillingen din.</p>${radios}</fieldset>`;
+}
+
 function jobCategorySelect() {
   const ag = agreementById(intake.agreementId);
   if (!ag || !ag.jobCategories.length) return '';
+  if (ag.usesLonnsgrupper) return lonnsgruppeRadios(ag);
   const options = ag.jobCategories.map(c => `<option value="${esc(c.id)}" ${intake.jobCategory === c.id ? 'selected' : ''}>`
     + `${esc(c.label)}</option>`).join('');
   return `<div><label for="intake-jobCategory">Stillingstype</label><select id="intake-jobCategory" `
@@ -438,7 +461,7 @@ function confirmIntake() {
   } else if (!ag && !FORM_TEXT.test(sent(intake.employer))) {
     intake.error = 'Arbeidsgiver kan bare inneholde bokstaver, tall, mellomrom og . , & ( ) / \' -';
   } else if (ag && ag.jobCategories.length && !intake.jobCategory) {
-    intake.error = 'Velg stillingstype.';
+    intake.error = ag.usesLonnsgrupper ? 'Velg lønnsgruppe.' : 'Velg stillingstype.';
   } else if ((!ag || !ag.jobCategories.length) && !sent(intake.job)) {
     intake.error = 'Fyll inn stilling.';
   } else if (!intake.jobCategory && sent(intake.job) && !FORM_TEXT.test(sent(intake.job))) {
@@ -626,6 +649,9 @@ function buildEstimate() {
   } else {
     body.employerName = intake.employer.trim();
   }
+  // The AI's suggestion goes back unchanged, so the server can keep it next to the final choice (ids only).
+  if (intake.aiAgreementId) body.suggestedAgreementId = intake.aiAgreementId;
+  if (intake.aiJobCategory) body.suggestedJobCategory = intake.aiJobCategory;
   if (intake.jobCategory) {
     body.jobCategory = intake.jobCategory;
   } else if (intake.job.trim()) {
@@ -803,7 +829,7 @@ function referenceCard(d) {
     + enteredCard(d)
     + `<div class="card"><h2>Dette bygger anslaget på</h2><ul class="small">`
     + `<li>Tariffavtale: ${esc(d.agreementApplied)} (satser fra ${esc(d.rulesValidFrom)})</li>`
-    + `<li>Stilling: ${esc(d.jobCategory)}</li>`
+    + `<li>${jobKindLabel()}: ${esc(d.jobCategory)}</li>`
     + `<li>Dette er minstelønn etter tariffavtalen. Arbeidsgiveren din kan betale mer.</li>`
     + `<li>Anslaget bygger på opplysningene du ga. Arbeidsgiveren din avgjør hva som godkjennes, og alle perioder må dokumenteres.</li>`
     + `</ul></div><p class="small">${esc(d.disclaimer)}</p>`;
@@ -852,7 +878,7 @@ function resultCard(r) {
   // Deliberately brief: the page names the assumptions but does not show how the figures were reached.
   const assumptions = `<div class="card"><h2>Dette bygger anslaget på</h2><ul class="small">`
     + `<li>Tariffavtale: ${esc(d.agreementApplied)} (satser fra ${esc(d.rulesValidFrom)})</li>`
-    + `<li>Stilling: ${esc(d.jobCategory)}</li>`
+    + `<li>${jobKindLabel()}: ${esc(d.jobCategory)}</li>`
     + `<li>Beløpet er regnet for din stillingsprosent (${esc(intake.percent)} %) og er før skatt.</li>`
     + `<li>Dette er minstelønn etter tariffavtalen. Arbeidsgiveren din kan allerede betale mer.</li>`
     + `<li>Anslaget bygger på opplysningene du ga. Arbeidsgiveren din avgjør hva som godkjennes, og alle perioder må dokumenteres.</li>`

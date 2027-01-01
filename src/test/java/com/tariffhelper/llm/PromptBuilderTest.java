@@ -68,12 +68,22 @@ class PromptBuilderTest {
     }
 
     @Test
-    void payslipPromptListsTheJobCategoriesUnderTheRegisterRowOfAModelledAgreement() {
+    void payslipPromptListsTheLonnsgrupperUnderTheRegisterRowOfAModelledAgreement() {
         String system = builder.payslipSystemPrompt(agreements.findAll(), register);
         int ks = system.indexOf("Id: KS-2026");
         int oslo = system.indexOf("Id: OSLO-2026");
 
-        assertThat(system.substring(ks, oslo)).contains("Job categories (jobCategory ids):").contains("nurse = Sykepleier");
+        String ksText = system.substring(ks, oslo);
+        assertThat(ksText).contains("Lønnsgrupper (jobCategory ids):")
+                .contains("KS-05 = 3-årig høyere utdanning")
+                .contains("Examples: Sykepleier, vernepleier")
+                .contains("What sets it apart:");
+        // only the names, examples and distinguishing text of the groups: never pay, never the pay tables
+        assertThat(system).doesNotContain("545400").doesNotContain("545 400").doesNotContain("aarslonn")
+                .doesNotContain("Garantilønn");
+        // Oslo kommune has no lønnsgrupper in the register and keeps its job types
+        assertThat(system.substring(oslo, system.indexOf("Id: STAT-2026"))).contains("Job categories (jobCategory ids):")
+                .contains("nurse = ");
         // a placeholder agreement has no categories to offer
         int nho = system.indexOf("Id: NHO-481");
         assertThat(system.substring(nho, system.indexOf("Id: NHO-527"))).doesNotContain("Job categories");

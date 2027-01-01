@@ -74,13 +74,14 @@ public class EstimateService {
     private final ConfidenceAssessor confidenceAssessor;
     private final TariffRegister register;
     private final SeniorityAdvisor seniorityAdvisor;
+    private final SuggestionFeedbackLog feedbackLog;
 
     public EstimateService(AgreementRepository agreements, SeniorityCalculator calculator,
                            ScreeningSeniorityCalculator screeningCalculator, SalaryEstimator salaryEstimator,
                            AgreementSuggestionService suggestions,
                            JobCategoryResolver jobCategories, CreditedSeniorityCalculator creditedCalculator,
                            ConfidenceAssessor confidenceAssessor, TariffRegister register,
-                           SeniorityAdvisor seniorityAdvisor) {
+                           SeniorityAdvisor seniorityAdvisor, SuggestionFeedbackLog feedbackLog) {
         this.agreements = agreements;
         this.calculator = calculator;
         this.screeningCalculator = screeningCalculator;
@@ -91,6 +92,7 @@ public class EstimateService {
         this.confidenceAssessor = confidenceAssessor;
         this.register = register;
         this.seniorityAdvisor = seniorityAdvisor;
+        this.feedbackLog = feedbackLog;
     }
 
     private record AgreementChoice(Agreement agreement, AgreementSuggestionInfo suggestion) {
@@ -172,6 +174,7 @@ public class EstimateService {
             caveats.add(SCREENING_CAVEAT);
         }
 
+        recordSuggestionFeedback(request, agreement, job);
         return new EstimateResponse(
                 agreement.name(),
                 agreement.effectiveFrom(),
@@ -189,6 +192,13 @@ public class EstimateService {
                 choice.suggestion(),
                 confidence,
                 creditedVsCounted);
+    }
+
+    /** Keeps the AI's suggestion next to the person's final choice, when the form carried a suggestion. */
+    private void recordSuggestionFeedback(EstimateRequest request, Agreement agreement, JobCategory job) {
+        if (request.suggestedAgreementId() != null || request.suggestedJobCategory() != null) {
+            feedbackLog.record(request.suggestedAgreementId(), agreement.id(), request.suggestedJobCategory(), job.id());
+        }
     }
 
     /** The agreement given, or else the one suggested from the employer name (shown as assumed). */

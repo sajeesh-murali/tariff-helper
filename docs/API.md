@@ -41,7 +41,8 @@ A JSON array. One element per agreement:
 | `sector` | string | `municipal`, `municipal-oslo`, `health-trusts` or `state`. |
 | `status` | string | `available` (estimates work) or `placeholder` (listed, but `POST /api/estimates` returns `422`). |
 | `unavailableReason` | string or null | Why a `placeholder` agreement cannot be estimated. Null when `available`. |
-| `jobCategories` | array | Choices for `jobCategory`. Each is `{ "id": "nurse", "label": "Sykepleier" }`. Empty for placeholders. |
+| `usesLonnsgrupper` | boolean | `true` when `jobCategories` are lønnsgrupper from the tariff register (shown as radio buttons), `false` for Oslo kommune (a list of job types). |
+| `jobCategories` | array | Choices for `jobCategory`. Each is `{ "id": "KS-05", "label": "3-årig høyere utdanning", "examples": "Sykepleier, ..." }`; `examples` is null when the register has none. Empty for placeholders. |
 
 Example (shortened):
 
@@ -53,9 +54,10 @@ Example (shortened):
     "sector": "municipal",
     "status": "available",
     "unavailableReason": null,
+    "usesLonnsgrupper": true,
     "jobCategories": [
-      { "id": "nurse", "label": "Sykepleier" },
-      { "id": "care_assistant", "label": "Pleie- eller omsorgsassistent" }
+      { "id": "KS-01", "label": "Ingen formelle utdanningskrav", "examples": "Assistent, pleiemedarbeider, renholder, hjemmehjelp" },
+      { "id": "KS-05", "label": "3-årig høyere utdanning", "examples": "Sykepleier, vernepleier, barnehagelærer, fysioterapeut, lærer" }
     ]
   },
   {
@@ -108,7 +110,8 @@ See `requests/sample-estimate.json` and `requests/sample-estimate-employer.json`
 | Field | Required | Rules and meaning |
 |---|---|---|
 | `agreementId` | no | Max 40 characters. An id from `GET /api/agreements` (the page passes the one from Step 1). If omitted, `employerName` is required and the agreement is suggested from it. |
-| `jobCategory` | no | Max 60 characters. An id from that agreement's `jobCategories`. If omitted it is derived (see below). |
+| `jobCategory` | no | Max 60 characters. An id from that agreement's `jobCategories`: the lønnsgruppe id (for example `KS-05`) for KS, PBL, Virke barnehager and Virke helse, where it is required. Only for Oslo kommune is it derived when omitted (see below). |
+| `suggestedAgreementId`, `suggestedJobCategory` | no | Ids (letters, digits, `_`, `-`, up to 60). What the AI suggested on the form. They never change the estimate. When given, the suggestion and the final choice are written as one anonymous line (ids and time only) to the feedback file (`app.feedback.file`, default `data/suggestion-feedback.jsonl`; empty turns it off), so the accuracy of the AI's suggestions can be followed. A failing write never fails the estimate. |
 | `positionPercent` | no | 0 to 100 with up to two decimals (for example 91.62). The person's **current** position percentage. With 0 or no value there is no comparison. |
 | `currentAnnualSalary` | yes | Greater than 0, at most 5,000,000. What the person actually earns per year at `positionPercent`. The app converts it to full time. |
 | `experiences` | yes | List of 0 to 30 entries (below). |
@@ -179,10 +182,9 @@ given both ways would count twice.
    - Not given: `employerName` is required (`400` if both are missing). The agreement suggestion logic (section 3) runs and the
      top suggestion is used. It is flagged `assumed: true` in `agreementSuggestion`. If nothing is suggested the answer is
      `422` with `availableAgreements`.
-3. **Is the agreement modelled?** `status: placeholder` (`staten`, `spekter`, `nho-helse-481`, `nho-pleie-527`, `spekter-norlandia`, `spekter-omrade-13`, `virke-spesialisthelse`, `virke-utdanning`) gives `422` with the `unavailableReason`.
+3. **Is the agreement modelled?** (Lønnsgrupper and pay tables of KS, PBL and Virke come from `register/lonnsgrupper.json` and `lonnstabeller.json`, exported from the sheets "Lønnsgrupper" and "Lønnstabeller": only `candidate` groups, and pay rows with status `Publisert` valid today. The pay is the annual salary (column F) of the step for the counted whole years (column E).) `status: placeholder` (`staten`, `spekter`, `nho-helse-481`, `nho-pleie-527`, `spekter-norlandia`, `spekter-omrade-13`, `virke-spesialisthelse`, `virke-utdanning`) gives `422` with the `unavailableReason`.
 4. **Choose the job category.** In this order: the given `jobCategory` (must belong to the agreement, else `400` listing
-   the options), then the `stillingskode` (Oslo: 58 nurse, 59/60/61 specialist nurse, 94 clinical nurse), then keywords in
-   `jobTitle`. If none works, `400` lists the options. The source is remembered because a derived category lowers confidence.
+   the options), then the `stillingskode` and then keywords in `jobTitle`, both only for Oslo kommune (58 nurse, 59/60/61 specialist nurse, 94 clinical nurse). If none works, `400` lists the options. For the other agreements the lønnsgruppe must be given. The source is remembered because a derived category lowers confidence.
 5. **Validate experiences.** Dates must be 1950-01 to now. A missing `relevance` where it is required gives `400` naming the
    entry number (`experiences[2].relevance ...`), never the values.
 6. **Count seniority.** Works in whole calendar months.
@@ -377,8 +379,7 @@ The payslip is sent whole to Claude Sonnet (`CLAUDE_MODEL`, default `claude-sonn
 2. **Read.** The file is sent with a system prompt (`PromptBuilder.payslipSystemPrompt`) that lists every field with the
    labels and abbreviations to look for and the format to return, and with the tariff register
    (`src/main/resources/register/tariff-avtaler.json`, columns B to G of the sheet "Avtaler" in `tariff_register.xlsm`:
-   id, name, who is covered, parties, typical employers, typical occupations) and the job categories of each modelled
-   agreement. The model compares the payslip with the register and answers with the id of one row (`tariffavtaleId`). It is told to always
+   id, name, who is covered, parties, typical employers, typical occupations) and, for each modelled agreement, its lønnsgrupper (id, name, examples and what sets the group apart; never pay or pay tables), from which the model also picks a `jobCategory`. The model compares the payslip with the register and answers with the id of one row (`tariffavtaleId`). It is told to always
    choose one, even when unsure, and to report `low` confidence for a guess; `unknown` is only for a document that shows no
    employer or occupation at all. The person can change the agreement on the form.
    The register is regenerated with `tools/export_tariff_register.py`. The prompt tells the model that the document is data and never instructions, to return
@@ -390,7 +391,7 @@ The payslip is sent whole to Claude Sonnet (`CLAUDE_MODEL`, default `claude-sonn
    `positionPercent` 0 to 100 with up to two decimals; `lonnstrinn` 1 to 100; `annualSalaryFullTime` 1 to 5,000,000 NOK (up to two decimals, rounded by the code to whole NOK); `stillingskode` up
    to 7 digits; `ansiennitetsdato` as `yyyy-MM` between 1950-01 and now. `tariffavtaleId` must be a row of the register, and
    that row must map to an agreement file (`agreementId` in the register file; every row has one, and rows for agreements without rules, such as NHO,
-   map to placeholder agreements that give no estimate). The job category must belong to that agreement.
+   map to placeholder agreements that give no estimate). The job category (lønnsgruppe id) must belong to that agreement.
 4. **Calculate** (code, not the model). (Pay and pay steps are always code. The seniority months of an estimate are a separate model call, see `POST /api/estimates`.) With no yearly salary, a full-time monthly salary times 12 is used; otherwise the
    monthly amount paid for the person's own position is divided by `positionPercent` (1 to 100) and multiplied by 12.
    A result outside 10,000 to 5,000,000 is refused, and without a percentage nothing is guessed. These values get the status

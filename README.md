@@ -33,8 +33,11 @@ is worked out from the payslip.
   only a monthly one (Claude copies the monthly amounts). The AI never produces a salary figure.
 - Claude also chooses the tariffavtale by comparing the payslip with the tariff register that is sent along in the system
   prompt (the model must always pick one row, marking a guess `low`; the form then tells the person the choice is
-  uncertain and they can change it): columns B to G of the sheet "Avtaler" in `tariff_register.xlsm` (who is covered, parties, typical employers and
+  uncertain and they can change it): columns B to G of the sheet "Avtaler" in `Lansi_tariffregister.xlsx` (who is covered, parties, typical employers and
   occupations), kept as `src/main/resources/register/tariff-avtaler.json` (regenerate with `tools/export_tariff_register.py`).
+  For the chosen agreement the model also picks one **lønnsgruppe** (salary group) from the groups of the sheet "Lønnsgrupper"
+  (name, examples, what sets the group apart). The form shows the groups as radio buttons with the model's pick marked "Vårt forslag";
+  the person can change it. The pay tables (sheet "Lønnstabeller") are never sent to the model: the code looks up the pay for the chosen group.
   The answer must be a row of the register (each row has an agreement file; those without rules are placeholders), otherwise the agreement is suggested from the
   employer name (see below). The person only checks the values and answers the
   work-history questions.
@@ -215,8 +218,12 @@ curl -X POST http://localhost:8080/api/estimates \
 
 - `agreementId`: optional. Without it, `employerName` is required and the agreement is suggested from it
   (`400` if both are missing, `422` with `availableAgreements` if no agreement can be determined).
-- `jobCategory`: optional, an id from `GET /api/agreements`. Without it, it is derived from `stillingskode`
-  (Oslo: 58 nurse, 59/60/61 specialist nurse, 94 clinical nurse) or `jobTitle`; otherwise `400` lists the options.
+- `jobCategory`: optional, an id from `GET /api/agreements`. For KS, PBL, Virke barnehager and Virke helse it is the **lønnsgruppe id**
+  from the register (for example `KS-05`) and is required. For Oslo kommune it is derived from `stillingskode`
+  (58 nurse, 59/60/61 specialist nurse, 94 clinical nurse) or `jobTitle` when missing; otherwise `400` lists the options.
+- `suggestedAgreementId`, `suggestedJobCategory`: optional ids (letters, digits, `_`, `-`). What the AI suggested on the form, sent back
+  unchanged. They never change the estimate; with the final choice they are written as one anonymous line to `FEEDBACK_FILE`
+  (default `data/suggestion-feedback.jsonl`, empty = off) to follow the accuracy of the suggestions.
 - `employerName`, `jobTitle`: letters, digits, spaces and `. , & ( ) / ' -` only; 2 to 100 and up to 60 characters.
 - Payslip values (all optional): `stillingskode` (up to 7 digits), `lonnstrinn` (1 to 100),
   `ansiennitetsdato` (`yyyy-MM`, between 1950-01 and the current month).
@@ -316,7 +323,8 @@ the model. The limiter is in memory and per instance, so with several instances 
 
 ## Privacy
 
-- Nothing is stored. No database.
+- Nothing you type is stored. No database. The one exception is an anonymous line per estimate with the AI's suggested and the final
+  tariffavtale and lønnsgruppe (ids only), see `suggestedJobCategory` above.
 - Request and response bodies, prompts and model answers are never logged (only status codes, timings, token counts).
 - Error responses name the invalid field but never echo submitted values.
 - `workType`, `country`, `employerName` and `jobTitle` accept only safe characters, because they may be placed in an
@@ -357,11 +365,17 @@ com.tariffhelper
 ├── ocr         HeicConverter (turns iPhone HEIC/HEIF pictures into PNG before they are sent to Claude)
 ├── config      LlmConfig (chooses the provider or the stubs), WebConfig (rate limiting, CORS)
 ├── ratelimit   RateLimiter, RateLimitFilter (429 on POST /api/estimates and /api/payslips/parse)
-└── agreement   AgreementRepository (agreements/*.yaml), TariffRegister (register/tariff-avtaler.json)
+└── agreement   AgreementRepository (agreements/*.yaml), TariffRegister (register/tariff-avtaler.json),
+                SalaryGroupRegister (register/lonnsgrupper.json and lonnstabeller.json)
 ```
 
-The register file comes from the sheet "Avtaler" of `tariff_register.xlsm` (columns B to G, and O). Regenerate it with
-`python -I tools/export_tariff_register.py <xlsm> src/main/resources/register/tariff-avtaler.json`.
+The register files come from `Lansi_tariffregister.xlsx`: the sheet "Avtaler" (columns B to G, and O), "Lønnsgrupper" and "Lønnstabeller"
+(Oslo kommune and Staten are left out of the pay tables). Regenerate them with
+`python -I tools/export_tariff_register.py <xlsx> src/main/resources/register`.
+
+For KS, PBL, Virke barnehager and Virke helse the lønnsgrupper (only rows marked `candidate`) and the pay tables (only rows with status
+`Publisert` valid today) are loaded from these files at startup; their YAML files keep only the seniority rules. Oslo kommune and FUS
+(historical in the register) keep the tables in their own files. The pay tables were checked against the former YAML tables: identical.
 ```
 
 ## Known gaps in the Oslo rules (not verified)

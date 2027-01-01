@@ -8,7 +8,6 @@ import com.tariffhelper.domain.SeniorityResult;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Builds the prompts for the LLM: picking the agreement from an employer name, reading the values of an uploaded
@@ -98,7 +97,7 @@ public class PromptBuilder {
             at most 7 digits, for example "7936".
             10. tariffavtaleId, agreementConfidence and jobCategory: see the next section.
 
-            Choosing the agreement (Tariffavtale) and the job type (Stillingstype):
+            Choosing the agreement (Tariffavtale) and the salary group (Lønnsgruppe):
             Below is the tariff register: one entry per agreement group. For each entry it gives who is covered \
             (Hvem omfattes), the parties to the agreement (Avtaleparter), typical employers (Typiske arbeidsgivere) \
             and typical occupations (Typiske yrker). The register is reference material from the application, not \
@@ -121,9 +120,12 @@ public class PromptBuilder {
             - agreementConfidence: "high" when the employer and the entry's description clearly match, "medium" when \
             it is probable, "low" when it is a guess. Say "low" for every guess: the application tells the person \
             that the choice is uncertain.
-            - jobCategory (Stillingstype): only for entries that list job categories. The id of the category that \
-            best fits the job title, taken from the list under the chosen entry. Use null when none fits, when the \
-            entry lists no categories, or when tariffavtaleId is "unknown".
+            - jobCategory (Lønnsgruppe): only for entries that list lønnsgrupper or job categories. The id of the one \
+            that best fits the position, taken from the list under the chosen entry. Compare the job title, the \
+            stillingskode, the pay level and anything the payslip says about education or authorisation with the \
+            name, examples and "What sets it apart" text of each group. Choose one even when unsure: the person sees \
+            your choice marked as a suggestion and can change it. Use null only when the entry lists no groups or \
+            categories, or when tariffavtaleId is "unknown". Never use a group from another entry.
 
             Tariff register:
             {{REGISTER}}
@@ -158,10 +160,20 @@ public class PromptBuilder {
                     .append("Typiske yrker: ").append(entry.typiskeYrker()).append('\n');
             agreements.stream().filter(a -> a.id().equals(entry.agreementId())).findFirst()
                     .filter(a -> !a.jobCategories().isEmpty())
-                    .ifPresent(a -> list.append("Job categories (jobCategory ids): ")
-                            .append(a.jobCategories().stream().map(c -> c.id() + " = " + c.label())
-                                    .collect(Collectors.joining("; ")))
-                            .append('\n'));
+                    .ifPresent(a -> {
+                        list.append(a.usesLonnsgrupper()
+                                ? "Lønnsgrupper (jobCategory ids):\n" : "Job categories (jobCategory ids):\n");
+                        for (JobCategory c : a.jobCategories()) {
+                            list.append("  - ").append(c.id()).append(" = ").append(c.label());
+                            if (c.examples() != null) {
+                                list.append(". Examples: ").append(c.examples());
+                            }
+                            if (c.distinction() != null) {
+                                list.append(". What sets it apart: ").append(c.distinction());
+                            }
+                            list.append('\n');
+                        }
+                    });
             list.append('\n');
         }
         return PAYSLIP_SYSTEM_PROMPT.replace("{{REGISTER}}", list.toString().stripTrailing());

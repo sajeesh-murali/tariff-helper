@@ -57,7 +57,8 @@ whole payslip (PDF or picture) is now sent to Claude, so the form fills itself i
 - **The AI can misread a number.** Every value it returns is checked in code (range, character whitelist, agreement
   and job type from our own files), and the person checks and corrects the form before anything is calculated.
 - **Nothing else about the person goes with it.** The work history is not sent with the payslip.
-- **Nothing is stored.** The app has no database.
+- **Nothing you type is stored.** The app has no database. One business-requested exception: an anonymous line per estimate with the AI's suggestion and the person's final choice of tariffavtale and lønnsgruppe (ids only), so the accuracy can be followed over time.
+- **Lønnsgruppe from the register.** The person picks a lønnsgruppe (radio buttons, the AI's pick marked as a suggestion); pay is looked up in the register's "Lønnstabeller" by the code. The tables are never sent to the AI.
 
 ---
 

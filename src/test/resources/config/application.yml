@@ -1,4 +1,7 @@
 app:
+  feedback:
+    # Tests write no feedback file unless a test sets one.
+    file: ""
   llm:
     # Tests never call a real model.
     provider: stub

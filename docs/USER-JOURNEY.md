@@ -37,7 +37,7 @@ person types) or a picture in JPG, PNG, WebP, TIFF, HEIC or HEIF format (at most
 2. **Read.** The whole payslip goes to Claude, unredacted, because a picture cannot be masked first. It can contain
    name and national ID number; the privacy page says so. The AI copies the values it can see. It calculates nothing.
 3. **Choose the tariffavtale.** In the same call, Claude gets the tariff register (who each agreement covers, the
-   parties, typical employers and occupations) and compares it with the payslip. It always answers with one register row, even when unsure, and says how sure it is. The form shows a note when the choice is a guess, and the person can change it.
+   parties, typical employers and occupations) and compares it with the payslip. It always answers with one register row, even when unsure, and says how sure it is. The form shows a note when the choice is a guess, and the person can change it. The form then shows the lønnsgrupper of that agreement as radio buttons (examples in small grey text where the register has them), with the model's pick marked "Vårt forslag". The pay is looked up by the code in the register's pay table for the chosen group.
 4. **Check.** Each value is kept only if it is in a sensible range, passes the character whitelist, and (for the
    agreement and job type) exists in our own files. A value that fails is dropped.
 5. **Work out the current salary.** The application itself calculates what the person earns at their own percentage
@@ -175,7 +175,7 @@ Uploads payslip ──► Step 1: read payslip + work out agreement ──► pa
 
 ## What happens to the person's data
 
-- Nothing is stored. There is no database. An uploaded payslip is read in memory and thrown away.
+- Nothing you type is stored. There is no database. Only an anonymous line per estimate with the AI's suggested and the final tariffavtale and lønnsgruppe (ids only) is kept, to follow the accuracy. An uploaded payslip is read in memory and thrown away.
 - Nothing the person types or uploads is written to logs.
 - An uploaded payslip (PDF or picture) is sent whole and unredacted to Claude (Anthropic, directly or through
   OpenRouter) so it can be read. It can contain name, national ID number and account number. It is held in memory only.

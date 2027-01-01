@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SeniorityAssessmentIntegrationTest {
 
     // One public-service period of 144 months (2012-01 to 2023-12) in KS as a nurse.
-    private static final String ESTIMATE = "{\"agreementId\":\"ks-hta\",\"jobCategory\":\"nurse\","
+    private static final String ESTIMATE = "{\"agreementId\":\"ks-hta\",\"jobCategory\":\"KS-05\","
             + "\"experiences\":[{\"country\":\"NO\",\"kind\":\"public_service\","
             + "\"startDate\":\"2012-01\",\"endDate\":\"2023-12\"}]}";
 

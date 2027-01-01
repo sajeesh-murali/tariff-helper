@@ -1,0 +1,866 @@
+[
+  {
+    "avtaleId": "KS-2026",
+    "agreementId": "ks-hta",
+    "id": "KS-01",
+    "navn": "Ingen formelle utdanningskrav",
+    "eksempler": "Assistent, pleiemedarbeider, renholder, hjemmehjelp",
+    "skiller": "Skill assistent fra fagarbeider. Ukjent krav betyr ikke at stillingen er ufaglært.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "KS-2026",
+    "agreementId": "ks-hta",
+    "id": "KS-02",
+    "navn": "Fagbrev eller tilsvarende",
+    "eksempler": "Helsefagarbeider, hjelpepleier, barne- og ungdomsarbeider",
+    "skiller": "Se etter fagarbeiderstilling. Skill fra krav om fagskole.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "KS-2026",
+    "agreementId": "ks-hta",
+    "id": "KS-03",
+    "navn": "Fagbrev og 1 år på fagskole",
+    "eksempler": "Fagarbeider med ettårig fagskoleutdanning",
+    "skiller": "Stillingen må kreve ettårig fagskole i tillegg til fagbrev.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "KS-2026",
+    "agreementId": "ks-hta",
+    "id": "KS-04",
+    "navn": "Fagbrev og 2 år på fagskole",
+    "eksempler": "Fagarbeider med toårig fagskoleutdanning",
+    "skiller": "Skill toårig fra ettårig fagskole.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "KS-2026",
+    "agreementId": "ks-hta",
+    "id": "KS-05",
+    "navn": "3-årig høyere utdanning",
+    "eksempler": "Sykepleier, vernepleier, barnehagelærer, fysioterapeut, lærer",
+    "skiller": "Skill ordinær rolle fra spesialiststilling. Pedagogisk leder: sjekk lokal lønn.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "KS-2026",
+    "agreementId": "ks-hta",
+    "id": "KS-06",
+    "navn": "4-årig høyere utdanning",
+    "eksempler": "Spesialsykepleier, helsesykepleier, adjunkt, spesialpedagog",
+    "skiller": "Se etter spesialistrolle eller krav om fireårig utdanning.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "KS-2026",
+    "agreementId": "ks-hta",
+    "id": "KS-07",
+    "navn": "5-årig høyere utdanning",
+    "eksempler": "Adjunkt med tilleggsutdanning",
+    "skiller": "Fem år alene skiller ikke denne gruppen fra master.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "KS-2026",
+    "agreementId": "ks-hta",
+    "id": "KS-08",
+    "navn": "Mastergrad",
+    "eksempler": "Lektor, klinisk ernæringsfysiolog",
+    "skiller": "Krav om mastergrad, ikke bare fem års utdanning.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "KS-2026",
+    "agreementId": "ks-hta",
+    "id": "KS-09",
+    "navn": "Lektor med tilleggsutdanning",
+    "eksempler": null,
+    "skiller": "Se etter uttrykkelig tilleggsutdanning utover lektor.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "SPEKTER10-UNIO",
+    "agreementId": "spekter",
+    "id": "S10-U-1",
+    "navn": "Sykepleier, fysioterapeut eller ergoterapeut",
+    "eksempler": null,
+    "skiller": "Ordinær rolle. Skill fra spesialist og turnus.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "SPEKTER10-UNIO",
+    "agreementId": "spekter",
+    "id": "S10-U-2",
+    "navn": "Spesialsykepleier, jordmor, spesialfysioterapeut eller spesialergoterapeut",
+    "eksempler": null,
+    "skiller": "Se etter spesialiststilling eller jordmor.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "SPEKTER10-UNIO",
+    "agreementId": "spekter",
+    "id": "S10-UDF-1",
+    "navn": "Barnehagelærer",
+    "eksempler": null,
+    "skiller": "Utdanningsforbundet: barnehagelærer.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "SPEKTER10-UNIO",
+    "agreementId": "spekter",
+    "id": "S10-UDF-2",
+    "navn": "Pedagog med spesialkompetanse",
+    "eksempler": null,
+    "skiller": "Utdanningsforbundet: spesialkompetanse.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "SPEKTER10-LOYS",
+    "agreementId": "spekter",
+    "id": "S10-LY-1",
+    "navn": "1 – Ingen formelle utdanningskrav",
+    "eksempler": null,
+    "skiller": "Skill ufaglært fra fagarbeider.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "SPEKTER10-LOYS",
+    "agreementId": "spekter",
+    "id": "S10-LY-2",
+    "navn": "2 – Fagarbeider eller tilsvarende",
+    "eksempler": null,
+    "skiller": "Skill fra gruppe med krav om autorisasjon.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "SPEKTER10-LOYS",
+    "agreementId": "spekter",
+    "id": "S10-LY-3",
+    "navn": "3 – Fagarbeider med autorisasjon",
+    "eksempler": null,
+    "skiller": "Autorisasjonskrav skiller denne fra ordinær fagarbeider.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "SPEKTER10-LOYS",
+    "agreementId": "spekter",
+    "id": "S10-LY-4",
+    "navn": "4 – 3-årig høyere utdanning",
+    "eksempler": null,
+    "skiller": "Skill ordinær høyskolestilling fra spesialistrolle.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "SPEKTER10-LOYS",
+    "agreementId": "spekter",
+    "id": "S10-LY-5",
+    "navn": "5 – Høyere utdanning med spesialutdanning",
+    "eksempler": null,
+    "skiller": "Se etter krav om spesialutdanning i stillingen.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "PBL-2026",
+    "agreementId": "pbl",
+    "id": "PBL-1",
+    "navn": "Assistent eller ufaglært",
+    "eksempler": null,
+    "skiller": "Ikke plasser her bare fordi utdanning er ukjent.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "PBL-2026",
+    "agreementId": "pbl",
+    "id": "PBL-2",
+    "navn": "Fagarbeider",
+    "eksempler": null,
+    "skiller": "Se etter krav om fagbrev.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "PBL-2026",
+    "agreementId": "pbl",
+    "id": "PBL-3",
+    "navn": "Barnehagelærer uten lederansvar",
+    "eksempler": null,
+    "skiller": "Skill fra pedagogisk leder.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "PBL-2026",
+    "agreementId": "pbl",
+    "id": "PBL-4",
+    "navn": "Pedagogisk leder",
+    "eksempler": null,
+    "skiller": "Se etter pedagogisk lederansvar.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "PBL-2026",
+    "agreementId": "pbl",
+    "id": "PBL-5",
+    "navn": "Høyere utdanning med spesialutdanning",
+    "eksempler": null,
+    "skiller": "Krav om spesialutdanning utover høyskole.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "PBL-2026",
+    "agreementId": "pbl",
+    "id": "PBL-6",
+    "navn": "Styrer med godkjent utdanning",
+    "eksempler": null,
+    "skiller": "Styrer: satsen følger årsverk i barnehagen, ikke ansiennitet.",
+    "bruk": "manual"
+  },
+  {
+    "avtaleId": "VIRKE-BHG",
+    "agreementId": "virke-barnehager",
+    "id": "VB-01",
+    "navn": "Ingen formelle utdanningskrav",
+    "eksempler": null,
+    "skiller": "Skill assistent fra fagarbeider. Ukjent krav betyr ikke at stillingen er ufaglært.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-BHG",
+    "agreementId": "virke-barnehager",
+    "id": "VB-02",
+    "navn": "Fagbrev eller tilsvarende",
+    "eksempler": null,
+    "skiller": "Se etter fagarbeiderstilling. Skill fra krav om fagskole.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-BHG",
+    "agreementId": "virke-barnehager",
+    "id": "VB-03",
+    "navn": "Fagbrev og 1 år på fagskole",
+    "eksempler": null,
+    "skiller": "Stillingen må kreve ettårig fagskole i tillegg til fagbrev.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-BHG",
+    "agreementId": "virke-barnehager",
+    "id": "VB-04",
+    "navn": "Fagbrev og 2 år på fagskole",
+    "eksempler": null,
+    "skiller": "Skill toårig fra ettårig fagskole.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-BHG",
+    "agreementId": "virke-barnehager",
+    "id": "VB-05",
+    "navn": "3-årig høyere utdanning",
+    "eksempler": null,
+    "skiller": "Skill ordinær rolle fra spesialiststilling.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-BHG",
+    "agreementId": "virke-barnehager",
+    "id": "VB-06",
+    "navn": "4-årig høyere utdanning",
+    "eksempler": null,
+    "skiller": "Se etter spesialistrolle eller krav om fireårig utdanning.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-BHG",
+    "agreementId": "virke-barnehager",
+    "id": "VB-07",
+    "navn": "5-årig høyere utdanning",
+    "eksempler": null,
+    "skiller": "Fem år alene skiller ikke denne gruppen fra master.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-BHG",
+    "agreementId": "virke-barnehager",
+    "id": "VB-08",
+    "navn": "Mastergrad",
+    "eksempler": null,
+    "skiller": "Krav om mastergrad, ikke bare fem års utdanning.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-BHG",
+    "agreementId": "virke-barnehager",
+    "id": "VB-09",
+    "navn": "Lektor med tilleggsutdanning",
+    "eksempler": null,
+    "skiller": "Se etter uttrykkelig tilleggsutdanning utover lektor.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "FUS-2024",
+    "agreementId": "fus",
+    "id": "FUS-1",
+    "navn": "Assistent eller ufaglært",
+    "eksempler": null,
+    "skiller": "Ikke plasser her bare fordi utdanning er ukjent.",
+    "bruk": "historical"
+  },
+  {
+    "avtaleId": "FUS-2024",
+    "agreementId": "fus",
+    "id": "FUS-2",
+    "navn": "Fagarbeider",
+    "eksempler": null,
+    "skiller": "Se etter krav om fagbrev.",
+    "bruk": "historical"
+  },
+  {
+    "avtaleId": "FUS-2024",
+    "agreementId": "fus",
+    "id": "FUS-3",
+    "navn": "Barnehagelærer uten lederansvar",
+    "eksempler": null,
+    "skiller": "Skill fra pedagogisk leder.",
+    "bruk": "historical"
+  },
+  {
+    "avtaleId": "FUS-2024",
+    "agreementId": "fus",
+    "id": "FUS-4",
+    "navn": "Pedagogisk leder",
+    "eksempler": null,
+    "skiller": "Se etter pedagogisk lederansvar.",
+    "bruk": "historical"
+  },
+  {
+    "avtaleId": "FUS-2024",
+    "agreementId": "fus",
+    "id": "FUS-5",
+    "navn": "Høyere utdanning med spesialutdanning",
+    "eksempler": null,
+    "skiller": "Krav om spesialutdanning utover høyskole.",
+    "bruk": "historical"
+  },
+  {
+    "avtaleId": "FUS-2024",
+    "agreementId": "fus",
+    "id": "FUS-6",
+    "navn": "Styrer med godkjent utdanning",
+    "eksempler": null,
+    "skiller": "Styrer: satsen følger årsverk i barnehagen, ikke ansiennitet.",
+    "bruk": "historical"
+  },
+  {
+    "avtaleId": "VIRKE-HS",
+    "agreementId": "virke-helse",
+    "id": "VH-01",
+    "navn": "Ingen formelle utdanningskrav",
+    "eksempler": null,
+    "skiller": "Skill assistent fra fagarbeider. Ukjent krav betyr ikke at stillingen er ufaglært.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-HS",
+    "agreementId": "virke-helse",
+    "id": "VH-02",
+    "navn": "Fagbrev eller tilsvarende",
+    "eksempler": null,
+    "skiller": "Se etter fagarbeiderstilling. Skill fra krav om fagskole.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-HS",
+    "agreementId": "virke-helse",
+    "id": "VH-03",
+    "navn": "Fagbrev og 1 år på fagskole",
+    "eksempler": null,
+    "skiller": "Stillingen må kreve ettårig fagskole i tillegg til fagbrev.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-HS",
+    "agreementId": "virke-helse",
+    "id": "VH-04",
+    "navn": "Fagbrev og 2 år på fagskole",
+    "eksempler": null,
+    "skiller": "Skill toårig fra ettårig fagskole.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-HS",
+    "agreementId": "virke-helse",
+    "id": "VH-05",
+    "navn": "3-årig høyere utdanning",
+    "eksempler": null,
+    "skiller": "Skill ordinær rolle fra spesialiststilling.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-HS",
+    "agreementId": "virke-helse",
+    "id": "VH-06",
+    "navn": "4-årig høyere utdanning",
+    "eksempler": null,
+    "skiller": "Se etter spesialistrolle eller krav om fireårig utdanning.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-HS",
+    "agreementId": "virke-helse",
+    "id": "VH-07",
+    "navn": "5-årig høyere utdanning",
+    "eksempler": null,
+    "skiller": "Fem år alene skiller ikke denne gruppen fra master.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-HS",
+    "agreementId": "virke-helse",
+    "id": "VH-08",
+    "navn": "Mastergrad",
+    "eksempler": null,
+    "skiller": "Krav om mastergrad, ikke bare fem års utdanning.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-HS",
+    "agreementId": "virke-helse",
+    "id": "VH-09",
+    "navn": "Lektor med tilleggsutdanning",
+    "eksempler": null,
+    "skiller": "Se etter uttrykkelig tilleggsutdanning utover lektor.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-SPES",
+    "agreementId": "virke-spesialisthelse",
+    "id": "VS-A",
+    "navn": "A – Ingen formelle utdanningskrav",
+    "eksempler": null,
+    "skiller": "Skill ufaglært fra fagarbeider. Avtaledel: LO, YS, NSF, NFF og Ergoterapeutene.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-SPES",
+    "agreementId": "virke-spesialisthelse",
+    "id": "VS-B1",
+    "navn": "B1 – Fagarbeider eller tilsvarende",
+    "eksempler": null,
+    "skiller": "Skill fra gruppe med krav om autorisasjon. Avtaledel: LO, YS, NSF, NFF og Ergoterapeutene.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-SPES",
+    "agreementId": "virke-spesialisthelse",
+    "id": "VS-B2",
+    "navn": "B2 – Fagarbeider med autorisasjon",
+    "eksempler": null,
+    "skiller": "Autorisasjonskrav skiller denne fra ordinær fagarbeider. Avtaledel: LO, YS, NSF, NFF og Ergoterapeutene.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-SPES",
+    "agreementId": "virke-spesialisthelse",
+    "id": "VS-C",
+    "navn": "C – 3-årig høyere utdanning",
+    "eksempler": null,
+    "skiller": "Skill ordinær høyskolestilling fra spesialistrolle. Avtaledel: LO, YS, NSF, NFF og Ergoterapeutene.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-SPES",
+    "agreementId": "virke-spesialisthelse",
+    "id": "VS-D",
+    "navn": "D – Høyere utdanning med spesialutdanning",
+    "eksempler": null,
+    "skiller": "Se etter krav om spesialutdanning i stillingen. Avtaledel: LO, YS, NSF, NFF og Ergoterapeutene.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-SPES",
+    "agreementId": "virke-spesialisthelse",
+    "id": "VS-UDF-A",
+    "navn": "A – Ingen formelle utdanningskrav (Utdanningsforbundet)",
+    "eksempler": null,
+    "skiller": "Skill ufaglært fra fagarbeider. Avtaledel: Utdanningsforbundet.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-SPES",
+    "agreementId": "virke-spesialisthelse",
+    "id": "VS-UDF-B1",
+    "navn": "B1 – Fagarbeider eller tilsvarende (Utdanningsforbundet)",
+    "eksempler": null,
+    "skiller": "Skill fra gruppe med krav om autorisasjon. Avtaledel: Utdanningsforbundet.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-SPES",
+    "agreementId": "virke-spesialisthelse",
+    "id": "VS-UDF-B2",
+    "navn": "B2 – Fagarbeider med autorisasjon (Utdanningsforbundet)",
+    "eksempler": null,
+    "skiller": "Autorisasjonskrav skiller denne fra ordinær fagarbeider. Avtaledel: Utdanningsforbundet.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-SPES",
+    "agreementId": "virke-spesialisthelse",
+    "id": "VS-UDF-C",
+    "navn": "C – 3-årig høyere utdanning (Utdanningsforbundet)",
+    "eksempler": null,
+    "skiller": "Skill ordinær høyskolestilling fra spesialistrolle. Avtaledel: Utdanningsforbundet.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-SPES",
+    "agreementId": "virke-spesialisthelse",
+    "id": "VS-UDF-D",
+    "navn": "D – Høyere utdanning med spesialutdanning (Utdanningsforbundet)",
+    "eksempler": null,
+    "skiller": "Se etter krav om spesialutdanning i stillingen. Avtaledel: Utdanningsforbundet.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "NHO-481",
+    "agreementId": "nho-helse-481",
+    "id": "NHO-481-A",
+    "navn": "Ingen formelle utdanningskrav",
+    "eksempler": null,
+    "skiller": "Skill fra krav om fagbrev.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "NHO-481",
+    "agreementId": "nho-helse-481",
+    "id": "NHO-481-B",
+    "navn": "Fagbrev eller tilsvarende",
+    "eksempler": null,
+    "skiller": "Fagbrev eller tilsvarende kreves.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "NHO-481",
+    "agreementId": "nho-helse-481",
+    "id": "NHO-481-C",
+    "navn": "Vernepleier, fysioterapeut, ergoterapeut, ernæringsterapeut eller sykepleier",
+    "eksempler": null,
+    "skiller": "Skill ordinær rolle fra krav om videreutdanning eller master.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "NHO-481",
+    "agreementId": "nho-helse-481",
+    "id": "NHO-481-D",
+    "navn": "Gruppe C med relevant videreutdanning",
+    "eksempler": null,
+    "skiller": "Gruppe C med krav om relevant videreutdanning.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "NHO-481",
+    "agreementId": "nho-helse-481",
+    "id": "NHO-481-E",
+    "navn": "Gruppe C med relevant mastergrad",
+    "eksempler": null,
+    "skiller": "Gruppe C med krav om relevant master.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "NHO-527",
+    "agreementId": "nho-pleie-527",
+    "id": "NHO-527-1",
+    "navn": "Sykepleier",
+    "eksempler": null,
+    "skiller": "Skill ordinær sykepleier fra spesialist og masterstilling.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "NHO-527",
+    "agreementId": "nho-pleie-527",
+    "id": "NHO-527-2",
+    "navn": "Spesialsykepleier",
+    "eksempler": null,
+    "skiller": "Se etter spesialsykepleierstilling.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "NHO-527",
+    "agreementId": "nho-pleie-527",
+    "id": "NHO-527-3",
+    "navn": "Sykepleier med mastergrad",
+    "eksempler": null,
+    "skiller": "Master må være relevant for innplasseringen.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "SPEKTER13",
+    "agreementId": "spekter-omrade-13",
+    "id": "S13-DELTA-1",
+    "navn": "Delta · Gruppe 1",
+    "eksempler": null,
+    "skiller": "Kun referanse. Avklar forbund og lokal avtale.",
+    "bruk": "blocked"
+  },
+  {
+    "avtaleId": "SPEKTER13",
+    "agreementId": "spekter-omrade-13",
+    "id": "S13-DELTA-2",
+    "navn": "Delta · Gruppe 2",
+    "eksempler": null,
+    "skiller": "Kun referanse. Avklar forbund og lokal avtale.",
+    "bruk": "blocked"
+  },
+  {
+    "avtaleId": "SPEKTER13",
+    "agreementId": "spekter-omrade-13",
+    "id": "S13-DELTA-3",
+    "navn": "Delta · Gruppe 3",
+    "eksempler": null,
+    "skiller": "Kun referanse. Avklar forbund og lokal avtale.",
+    "bruk": "blocked"
+  },
+  {
+    "avtaleId": "SPEKTER13",
+    "agreementId": "spekter-omrade-13",
+    "id": "S13-DELTA-4",
+    "navn": "Delta · Gruppe 4",
+    "eksempler": null,
+    "skiller": "Kun referanse. Avklar forbund og lokal avtale.",
+    "bruk": "blocked"
+  },
+  {
+    "avtaleId": "SPEKTER13",
+    "agreementId": "spekter-omrade-13",
+    "id": "S13-DELTA-5",
+    "navn": "Delta · Gruppe 5",
+    "eksempler": null,
+    "skiller": "Kun referanse. Avklar forbund og lokal avtale.",
+    "bruk": "blocked"
+  },
+  {
+    "avtaleId": "SPEKTER13",
+    "agreementId": "spekter-omrade-13",
+    "id": "S13-ERG-1",
+    "navn": "Norsk Ergoterapeutforbund · Ergoterapeut",
+    "eksempler": null,
+    "skiller": "Kun referanse. Avklar forbund og lokal avtale.",
+    "bruk": "blocked"
+  },
+  {
+    "avtaleId": "SPEKTER13",
+    "agreementId": "spekter-omrade-13",
+    "id": "S13-ERG-2",
+    "navn": "Norsk Ergoterapeutforbund · Spesialergoterapeut",
+    "eksempler": null,
+    "skiller": "Kun referanse. Avklar forbund og lokal avtale.",
+    "bruk": "blocked"
+  },
+  {
+    "avtaleId": "SPEKTER13",
+    "agreementId": "spekter-omrade-13",
+    "id": "S13-LO-1",
+    "navn": "1 – Ingen formelle utdanningskrav",
+    "eksempler": null,
+    "skiller": "Skill ufaglært fra fagarbeider.",
+    "bruk": "blocked"
+  },
+  {
+    "avtaleId": "SPEKTER13",
+    "agreementId": "spekter-omrade-13",
+    "id": "S13-LO-2",
+    "navn": "2 – Fagarbeider eller tilsvarende",
+    "eksempler": null,
+    "skiller": "Skill fra gruppe med krav om autorisasjon.",
+    "bruk": "blocked"
+  },
+  {
+    "avtaleId": "SPEKTER13",
+    "agreementId": "spekter-omrade-13",
+    "id": "S13-LO-3",
+    "navn": "3 – Fagarbeider med autorisasjon",
+    "eksempler": null,
+    "skiller": "Autorisasjonskrav skiller denne fra ordinær fagarbeider.",
+    "bruk": "blocked"
+  },
+  {
+    "avtaleId": "SPEKTER13",
+    "agreementId": "spekter-omrade-13",
+    "id": "S13-LO-4",
+    "navn": "4 – 3-årig høyere utdanning",
+    "eksempler": null,
+    "skiller": "Skill ordinær høyskolestilling fra spesialistrolle.",
+    "bruk": "blocked"
+  },
+  {
+    "avtaleId": "SPEKTER13",
+    "agreementId": "spekter-omrade-13",
+    "id": "S13-LO-5",
+    "navn": "5 – Høyere utdanning med spesialutdanning",
+    "eksempler": null,
+    "skiller": "Se etter krav om spesialutdanning i stillingen.",
+    "bruk": "blocked"
+  },
+  {
+    "avtaleId": "SPEKTER13",
+    "agreementId": "spekter-omrade-13",
+    "id": "S13-NFF-1",
+    "navn": "Norsk Fysioterapeutforbund · Fysioterapeut",
+    "eksempler": null,
+    "skiller": "Kun referanse. Avklar forbund og lokal avtale.",
+    "bruk": "blocked"
+  },
+  {
+    "avtaleId": "SPEKTER13",
+    "agreementId": "spekter-omrade-13",
+    "id": "S13-NFF-2",
+    "navn": "Norsk Fysioterapeutforbund · Spesialfysioterapeut",
+    "eksempler": null,
+    "skiller": "Kun referanse. Avklar forbund og lokal avtale.",
+    "bruk": "blocked"
+  },
+  {
+    "avtaleId": "SPEKTER13",
+    "agreementId": "spekter-omrade-13",
+    "id": "S13-NSF-1",
+    "navn": "Sykepleier",
+    "eksempler": null,
+    "skiller": "NSF. Kun referanse. Avklar forbund og lokal avtale.",
+    "bruk": "blocked"
+  },
+  {
+    "avtaleId": "SPEKTER13",
+    "agreementId": "spekter-omrade-13",
+    "id": "S13-NSF-2",
+    "navn": "Spesialsykepleier eller jordmor",
+    "eksempler": null,
+    "skiller": "NSF. Kun referanse. Avklar forbund og lokal avtale.",
+    "bruk": "blocked"
+  },
+  {
+    "avtaleId": "VIRKE-UTD",
+    "agreementId": "virke-utdanning",
+    "id": "VU-01",
+    "navn": "Ingen formelle utdanningskrav",
+    "eksempler": null,
+    "skiller": "Skill assistent fra fagarbeider. Ukjent krav betyr ikke at stillingen er ufaglært.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-UTD",
+    "agreementId": "virke-utdanning",
+    "id": "VU-02",
+    "navn": "Fagbrev eller tilsvarende",
+    "eksempler": null,
+    "skiller": "Se etter fagarbeiderstilling. Skill fra krav om fagskole.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-UTD",
+    "agreementId": "virke-utdanning",
+    "id": "VU-03",
+    "navn": "Fagbrev og 1 år på fagskole",
+    "eksempler": null,
+    "skiller": "Stillingen må kreve ettårig fagskole i tillegg til fagbrev.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-UTD",
+    "agreementId": "virke-utdanning",
+    "id": "VU-04",
+    "navn": "Fagbrev og 2 år på fagskole",
+    "eksempler": null,
+    "skiller": "Skill toårig fra ettårig fagskole.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-UTD",
+    "agreementId": "virke-utdanning",
+    "id": "VU-05",
+    "navn": "3-årig høyere utdanning",
+    "eksempler": "Lærer",
+    "skiller": "Skill ordinær rolle fra spesialiststilling.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-UTD",
+    "agreementId": "virke-utdanning",
+    "id": "VU-06",
+    "navn": "4-årig høyere utdanning",
+    "eksempler": "Adjunkt",
+    "skiller": "Se etter spesialistrolle eller krav om fireårig utdanning.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-UTD",
+    "agreementId": "virke-utdanning",
+    "id": "VU-07",
+    "navn": "5-årig høyere utdanning",
+    "eksempler": "Adjunkt med tilleggsutdanning",
+    "skiller": "Fem år alene skiller ikke denne gruppen fra master.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-UTD",
+    "agreementId": "virke-utdanning",
+    "id": "VU-08",
+    "navn": "Mastergrad",
+    "eksempler": "Lektor",
+    "skiller": "Krav om mastergrad, ikke bare fem års utdanning.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "VIRKE-UTD",
+    "agreementId": "virke-utdanning",
+    "id": "VU-09",
+    "navn": "Lektor med tilleggsutdanning",
+    "eksempler": null,
+    "skiller": "Se etter uttrykkelig tilleggsutdanning utover lektor.",
+    "bruk": "candidate"
+  },
+  {
+    "avtaleId": "SPEKTER12-NOR",
+    "agreementId": "spekter-norlandia",
+    "id": "NOR-SPE2",
+    "navn": "Ufaglært",
+    "eksempler": null,
+    "skiller": "Kontroller SPE-kode og lokal lønnsstige.",
+    "bruk": "manual"
+  },
+  {
+    "avtaleId": "SPEKTER12-NOR",
+    "agreementId": "spekter-norlandia",
+    "id": "NOR-SPE3",
+    "navn": "Fagarbeider",
+    "eksempler": null,
+    "skiller": "Kontroller SPE-kode og lokal lønnsstige.",
+    "bruk": "manual"
+  },
+  {
+    "avtaleId": "SPEKTER12-NOR",
+    "agreementId": "spekter-norlandia",
+    "id": "NOR-SPE4",
+    "navn": "Barnehagelærer",
+    "eksempler": null,
+    "skiller": "Kontroller SPE-kode og lokal lønnsstige.",
+    "bruk": "manual"
+  },
+  {
+    "avtaleId": "SPEKTER12-NOR",
+    "agreementId": "spekter-norlandia",
+    "id": "NOR-SPE5",
+    "navn": "Pedagogisk leder",
+    "eksempler": null,
+    "skiller": "Kontroller SPE-kode og lokal lønnsstige.",
+    "bruk": "manual"
+  },
+  {
+    "avtaleId": "SPEKTER12-NOR",
+    "agreementId": "spekter-norlandia",
+    "id": "NOR-SPE6",
+    "navn": "Mastergrad",
+    "eksempler": null,
+    "skiller": "Kontroller SPE-kode og lokal lønnsstige.",
+    "bruk": "manual"
+  }
+]

@@ -97,9 +97,13 @@ class PayslipServiceTest {
 
     @Test
     void aMissingJobCategoryIsTakenFromTheJobTitleWhenItMatches() {
-        PayslipService.Result result = parse(reading(FULL, "ks-hta", null));
+        PayslipService.Result result = parse(reading(FULL, "oslo-kommune", null));
 
         assertThat(result.suggestion().suggestions().get(0).jobCategory()).isEqualTo("nurse");
+        // KS offers lønnsgrupper: the title is never turned into one, only the model's choice is used
+        assertThat(parse(reading(FULL, "ks-hta", null)).suggestion().suggestions().get(0).jobCategory()).isNull();
+        assertThat(parse(reading(FULL, "ks-hta", "KS-05")).suggestion().suggestions().get(0).jobCategory())
+                .isEqualTo("KS-05");
     }
 
     @Test

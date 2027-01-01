@@ -242,10 +242,13 @@ class ChatPayslipFieldExtractorTest {
 
     @Test
     void theJobCategoryMustBelongToTheChosenAgreement() {
-        assertThat(read(json("tariffavtaleId", "\"KS-2026\"", "jobCategory", "\"nurse\"")).jobCategory()).isEqualTo("nurse");
-        assertThat(read(json("tariffavtaleId", "\"FUS-2024\"", "jobCategory", "\"nurse\"")).jobCategory())
+        assertThat(read(json("tariffavtaleId", "\"KS-2026\"", "jobCategory", "\"KS-05\"")).jobCategory()).isEqualTo("KS-05");
+        // a lønnsgruppe of another agreement, or one the register does not offer, is dropped
+        assertThat(read(json("tariffavtaleId", "\"PBL-2026\"", "jobCategory", "\"KS-05\"")).jobCategory()).isNull();
+        assertThat(read(json("tariffavtaleId", "\"PBL-2026\"", "jobCategory", "\"PBL-6\"")).jobCategory()).isNull();
+        assertThat(read(json("tariffavtaleId", "\"FUS-2024\"", "jobCategory", "\"KS-05\"")).jobCategory())
                 .isNull();
-        assertThat(read(json("tariffavtaleId", "\"unknown\"", "jobCategory", "\"nurse\"")).jobCategory()).isNull();
+        assertThat(read(json("tariffavtaleId", "\"unknown\"", "jobCategory", "\"KS-05\"")).jobCategory()).isNull();
         assertThat(read(json("tariffavtaleId", "\"KS-2026\"", "jobCategory", "42")).jobCategory()).isNull();
     }
 

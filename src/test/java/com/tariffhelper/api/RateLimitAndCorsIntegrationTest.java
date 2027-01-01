@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class RateLimitAndCorsIntegrationTest {
 
-    private static final String VALID = "{\"agreementId\":\"ks-hta\",\"jobCategory\":\"nurse\",\"positionPercent\":100,"
+    private static final String VALID = "{\"agreementId\":\"ks-hta\",\"jobCategory\":\"KS-05\",\"positionPercent\":100,"
             + "\"currentAnnualSalary\":500000,\"experiences\":[{\"country\":\"NO\",\"kind\":\"public_service\","
             + "\"startDate\":\"2018-03\",\"endDate\":\"2020-06\"}]}";
 

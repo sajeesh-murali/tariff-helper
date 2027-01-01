@@ -5,23 +5,35 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.tariffhelper.domain.Agreement;
 import com.tariffhelper.domain.JobCategory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
-/** Loads the agreement rules files from classpath:agreements/*.yaml once at startup. */
+/**
+ * Loads the agreement rules files from classpath:agreements/*.yaml once at startup. For agreements in the tariff
+ * register the lønnsgrupper and pay tables come from the register (SalaryGroupRegister), not from the file.
+ */
 @Component
 public class AgreementRepository {
 
     private final List<Agreement> agreements;
 
+    /** For tests and tools: loads the salary groups itself. */
     public AgreementRepository() {
+        this(new SalaryGroupRegister());
+    }
+
+    @Autowired
+    public AgreementRepository(SalaryGroupRegister salaryGroups) {
+        LocalDate today = LocalDate.now();
         ObjectMapper yaml = new ObjectMapper(new YAMLFactory())
                 .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
         try {
@@ -30,7 +42,13 @@ public class AgreementRepository {
             List<Agreement> loaded = new java.util.ArrayList<>();
             for (Resource file : files) {
                 try (InputStream in = file.getInputStream()) {
-                    loaded.add(yaml.readValue(in, Agreement.class));
+                    Agreement agreement = yaml.readValue(in, Agreement.class);
+                    // Agreements in the tariff register get their lønnsgrupper and pay tables from it.
+                    loaded.add(agreement.rules() != null
+                            ? salaryGroups.forAgreement(agreement.id(), today)
+                                    .map(r -> agreement.withLonnsgrupper(r.effectiveFrom(), r.categories(), r.ladders()))
+                                    .orElse(agreement)
+                            : agreement);
                 }
             }
             loaded.forEach(AgreementRepository::validate);
