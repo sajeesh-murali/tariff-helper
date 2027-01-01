@@ -97,6 +97,19 @@ class StaticSiteIntegrationTest {
                 .contains("${countedText(p)}");
     }
 
+    /** Years, money and the comparison with the payslip all use the maximum, and say what is certain. */
+    @Test
+    void theResultPageLeadsWithTheMostThePersonCanGet() throws Exception {
+        String script = mvc.perform(get("/js/intake-api.js")).andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(script)
+                .contains("Vi tror du kan ha opptil")
+                .contains("diffMax * pct")
+                .contains("most - Number(cv.creditedYears)")
+                .contains("regner vi som sikre")
+                .doesNotContain("Vi mener du")
+                .doesNotContain("diffMin");
+    }
+
     @Test
     void unknownFolderIsStill404() throws Exception {
         mvc.perform(get("/finnes-ikke/")).andExpect(status().isNotFound());
