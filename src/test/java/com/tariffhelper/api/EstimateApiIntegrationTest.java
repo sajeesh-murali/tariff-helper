@@ -55,7 +55,7 @@ class EstimateApiIntegrationTest {
                 .andExpect(jsonPath("$[?(@.id=='ks-hta')].status", hasItem("available")))
                 .andExpect(jsonPath("$[?(@.id=='oslo-kommune')].status", hasItem("available")))
                 .andExpect(jsonPath("$[?(@.id=='staten')].status", hasItem("placeholder")))
-                .andExpect(jsonPath("$[?(@.id=='staten')].unavailableReason", hasItem(containsString("agreed individually"))))
+                .andExpect(jsonPath("$[?(@.id=='staten')].unavailableReason", hasItem(containsString("individuelt ved ansettelse"))))
                 .andExpect(jsonPath("$[?(@.id=='pbl')].status", hasItem("available")))
                 .andExpect(jsonPath("$[?(@.id=='virke-helse')].status", hasItem("available")))
                 .andExpect(jsonPath("$[?(@.id=='ks-hta')].jobCategories[?(@.id=='nurse')]").exists())
@@ -78,7 +78,7 @@ class EstimateApiIntegrationTest {
         postEstimate(body("ks-hta", "nurse", 100, 500_000,
                 experience("private_service", "related", "2018-03", "2020-06")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.agreementApplied").value("KS Hovedtariffavtale (municipalities)"))
+                .andExpect(jsonPath("$.agreementApplied").value("KS Hovedtariffavtalen (kommuner)"))
                 .andExpect(jsonPath("$.rulesValidFrom").value("2026-05-01"))
                 .andExpect(jsonPath("$.salaryGroup").value("201"))
                 .andExpect(jsonPath("$.currentFullTimeSalary").value(500000))
@@ -223,7 +223,7 @@ class EstimateApiIntegrationTest {
         postEstimate(body("oslo-kommune", "nurse", 100, 500_000,
                 experience("private_service", null, "2010-01", "2021-12")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.agreementApplied").value("Oslo kommune (own agreement)"))
+                .andExpect(jsonPath("$.agreementApplied").value("Oslo kommune (egen avtale)"))
                 .andExpect(jsonPath("$.salaryGroup").value("2601"))
                 .andExpect(jsonPath("$.countedYears").value(12.0))
                 .andExpect(jsonPath("$.estimatedMinimumSalary.min").value(614600))
@@ -281,7 +281,7 @@ class EstimateApiIntegrationTest {
         postEstimate(body("pbl", "kindergarten_teacher", 100, 600_000,
                 experience("private_service", null, "2010-01", "2021-12")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.agreementApplied").value("PBL private kindergartens (PBL hovedtariffavtale)"))
+                .andExpect(jsonPath("$.agreementApplied").value("PBL private barnehager (PBL hovedtariffavtale)"))
                 .andExpect(jsonPath("$.countedYears").value(12.00))
                 .andExpect(jsonPath("$.estimatedMinimumSalary.min").value(634_600))
                 .andExpect(jsonPath("$.caveats[?(@ =~ /.*avstemning.*/)]").exists());
@@ -299,7 +299,7 @@ class EstimateApiIntegrationTest {
     void missingAgreementIdIsMatchedFromTheEmployerAndShownAsAssumed() throws Exception {
         postEstimate(twelveYears("\"employerName\":\"Bydel Frogner\",\"jobCategory\":\"nurse\""))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.agreementApplied").value("Oslo kommune (own agreement)"))
+                .andExpect(jsonPath("$.agreementApplied").value("Oslo kommune (egen avtale)"))
                 .andExpect(jsonPath("$.estimatedMinimumSalary.min").value(614_600))
                 .andExpect(jsonPath("$.agreementSuggestion.agreementId").value("oslo-kommune"))
                 .andExpect(jsonPath("$.agreementSuggestion.confidence").value("high"))
@@ -469,7 +469,7 @@ class EstimateApiIntegrationTest {
                 experience("public_service", null, "2018-03", "2020-06")))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.detail", containsString("not available yet")))
-                .andExpect(jsonPath("$.detail", containsString("pay is agreed individually")));
+                .andExpect(jsonPath("$.detail", containsString("individuelt ved ansettelse")));
     }
 
     @Test
@@ -477,7 +477,7 @@ class EstimateApiIntegrationTest {
         postEstimate(body("spekter", "nurse", 100, 500_000,
                 experience("public_service", null, "2018-03", "2020-06")))
                 .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.detail", containsString("could not yet read")));
+                .andExpect(jsonPath("$.detail", containsString("ikke kunnet lese gjeldende regler")));
     }
 
     @Test

@@ -13,7 +13,7 @@
 #  - The figures and rules were taken from the Lansi guide pages (src/main/resources/static) and have not been checked against the PDF files named above. Check them against the PDFs before relying on the output.
 #  - Unpaid parental leave (up to 3 years) and the 14-hour rule for hourly-paid work (§ 12.7) are not modelled.
 id: fus
-name: FUS Trygge Barnehager (private kindergartens, extended validity)
+name: FUS Trygge Barnehager (private barnehager, forlenget gyldighet)
 sector: private-kindergarten
 status: available
 effectiveFrom: "2025-05-01"

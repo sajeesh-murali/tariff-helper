@@ -17,7 +17,7 @@
 #    the combined text was still being edited. Rules are assumed unchanged.
 #  - Unpaid parental leave and further education (up to 2 years together) are not modelled.
 id: virke-helse
-name: Virke HUK health and social services (landsoverenskomst for helse- og sosiale tjenester)
+name: Virke HUK helse og sosiale tjenester (landsoverenskomst for helse- og sosiale tjenester)
 sector: private-health
 status: available
 effectiveFrom: "2026-05-01"

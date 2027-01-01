@@ -9,7 +9,7 @@
 # NOT verified: the final text of the 2026 agreement (mediated 29 May 2026, member vote closed
 # 18 June 2026). § 12 is assumed unchanged from the 2024-2026 agreement.
 id: ks-hta
-name: KS Hovedtariffavtale (municipalities)
+name: KS Hovedtariffavtalen (kommuner)
 sector: municipal
 status: available
 effectiveFrom: "2026-05-01"

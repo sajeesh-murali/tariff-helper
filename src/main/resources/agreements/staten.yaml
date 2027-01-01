@@ -11,12 +11,12 @@
 #  - Not found: the pay plan (Vedlegg 1 lønnsplan) with ranges per position code.
 # Hospitals (health trusts) are not in this agreement; they are in the Spekter agreement.
 id: staten
-name: Hovedtariffavtalen i staten (state)
+name: Hovedtariffavtalen i staten
 sector: state
 status: placeholder
 unavailableReason: >-
-  In the state, pay is agreed individually when you are hired. Your employer looks at the duties of the position,
-  your education and your relevant experience, within the pay range for the position. The agreement has no fixed
-  rules that turn private work, care work or work in the home into seniority years, so we cannot calculate a
-  reliable figure. If you work for a state employer, you can ask how your earlier experience was weighed and ask
-  for a review of your pay. The employer must review your pay within 12 months of hiring.
+  I staten avtales lønnen individuelt ved ansettelse. Arbeidsgiveren ser på stillingens innhold, utdanningen din
+  og relevant erfaring, innenfor lønnsrammen for stillingen. Avtalen har ingen faste regler som gjør om privat
+  arbeid, omsorgsarbeid eller arbeid i hjemmet til ansiennitetsår, så vi kan ikke beregne et pålitelig tall. Hvis
+  du jobber i staten, kan du spørre hvordan tidligere erfaring ble vektet og be om en gjennomgang av lønnen.
+  Arbeidsgiveren må gjennomgå lønnen innen 12 måneder etter ansettelsen.

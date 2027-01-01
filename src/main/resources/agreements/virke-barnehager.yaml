@@ -15,7 +15,7 @@
 #    the combined text was still being edited. Rules are assumed unchanged.
 #  - Unpaid parental leave and further education (up to 2 years together) are not modelled.
 id: virke-barnehager
-name: Virke HUK private kindergartens (landsoverenskomst for barnehager)
+name: Virke HUK private barnehager (landsoverenskomst for barnehager)
 sector: private-kindergarten
 status: available
 effectiveFrom: "2026-05-01"

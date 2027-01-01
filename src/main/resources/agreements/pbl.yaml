@@ -14,7 +14,7 @@
 #  - The figures and rules were taken from the Lansi guide pages (src/main/resources/static) and have not been checked against the PDF files named above. Check them against the PDFs before relying on the output.
 #  - Unpaid parental leave (up to 3 years) and the 14-hour rule for hourly-paid work (pkt. 10.6) are not modelled.
 id: pbl
-name: PBL private kindergartens (PBL hovedtariffavtale)
+name: PBL private barnehager (PBL hovedtariffavtale)
 sector: private-kindergarten
 status: available
 effectiveFrom: "2026-05-01"

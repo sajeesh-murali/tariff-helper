@@ -13,12 +13,12 @@
 # To finish: the current A2 protocol (minimum pay tables), Del B and the position-group list are needed
 # as readable text or PDF files.
 id: spekter
-name: Spekter hospitals (health trusts)
+name: Spekter sykehus (helseforetak)
 sector: health-trusts
 status: placeholder
 unavailableReason: >-
-  Hospital pay under the Spekter agreement depends on a position group, a yearly negotiated minimum pay table
-  and, in practice, on the individual hospital trust, and we could not yet read the current rules and tables.
-  We prefer no estimate to a wrong one. Spekter minimum pay steps up at 4, 8, 10 and 16 years of seniority, so
-  correct seniority matters. If you work in a hospital, ask your employer or union representative how your earlier
-  experience was counted.
+  Lønn i sykehus under Spekter-avtalen avhenger av stillingsgruppe, en minstelønnstabell som forhandles hvert år
+  og i praksis av det enkelte helseforetaket. Vi har ennå ikke kunnet lese gjeldende regler og tabeller. Vi vil
+  heller gi ingen beregning enn en feil. Minstelønnen i Spekter trapper opp etter 4, 8, 10 og 16 år, så riktig
+  ansiennitet er viktig. Jobber du på sykehus, kan du spørre arbeidsgiveren eller tillitsvalgt hvordan tidligere
+  erfaring ble regnet.

@@ -37,7 +37,7 @@ A JSON array. One element per agreement:
 | Field | Type | Meaning |
 |---|---|---|
 | `id` | string | Agreement id. Use it as `agreementId` in `POST /api/estimates`. Currently `fus`, `ks-hta`, `nho-helse-481`, `nho-pleie-527`, `oslo-kommune`, `pbl`, `spekter`, `spekter-norlandia`, `spekter-omrade-13`, `staten`, `virke-barnehager`, `virke-helse`, `virke-spesialisthelse`, `virke-utdanning`. |
-| `name` | string | Display name, for example `KS Hovedtariffavtale (municipalities)`. |
+| `name` | string | Display name, for example `KS Hovedtariffavtalen (kommuner)`. |
 | `sector` | string | `municipal`, `municipal-oslo`, `health-trusts` or `state`. |
 | `status` | string | `available` (estimates work) or `placeholder` (listed, but `POST /api/estimates` returns `422`). |
 | `unavailableReason` | string or null | Why a `placeholder` agreement cannot be estimated. Null when `available`. |
@@ -49,7 +49,7 @@ Example (shortened):
 [
   {
     "id": "ks-hta",
-    "name": "KS Hovedtariffavtale (municipalities)",
+    "name": "KS Hovedtariffavtalen (kommuner)",
     "sector": "municipal",
     "status": "available",
     "unavailableReason": null,
@@ -60,7 +60,7 @@ Example (shortened):
   },
   {
     "id": "staten",
-    "name": "Hovedtariffavtalen i staten (state)",
+    "name": "Hovedtariffavtalen i staten",
     "sector": "state",
     "status": "placeholder",
     "unavailableReason": "Pay is agreed individually at hiring ...",
@@ -259,7 +259,7 @@ All salary figures are annual and for a full-time (100%) position, in NOK.
 
 ```json
 {
-  "agreementApplied": "KS Hovedtariffavtale (municipalities)",
+  "agreementApplied": "KS Hovedtariffavtalen (kommuner)",
   "rulesValidFrom": "2026-05-01",
   "jobCategory": "Sykepleier",
   "salaryGroup": "201",
@@ -331,7 +331,7 @@ curl -F "file=@payslip.pdf;type=application/pdf" http://localhost:8080/api/paysl
 { "employerName": "Oslo kommune", "jobTitle": "Sykepleier", "positionPercent": 80,
   "annualSalaryFullTime": 612300, "currentAnnualSalary": 489840,
   "stillingskode": "7936", "lonnstrinn": 45, "ansiennitetsdato": "2015-08",
-  "agreement": { "agreementId": "oslo-kommune", "name": "Oslo kommune (own agreement)", "status": "available",
+  "agreement": { "agreementId": "oslo-kommune", "name": "Oslo kommune (egen avtale)", "status": "available",
                  "unavailableReason": null, "confidence": "high", "source": "rules",
                  "reason": "The employer name is Oslo kommune or one of its districts (bydeler) or agencies (etater).",
                  "jobCategory": "nurse" },

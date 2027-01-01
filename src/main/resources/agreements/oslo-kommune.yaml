@@ -16,7 +16,7 @@
 #    could not be obtained in readable form, so they are not offered for Oslo yet.
 #  - Whether the care-work limits add up exactly as modelled (2 years, shared with uncertain work in the home).
 id: oslo-kommune
-name: Oslo kommune (own agreement)
+name: Oslo kommune (egen avtale)
 sector: municipal-oslo
 status: available
 effectiveFrom: "2026-05-01"
