@@ -66,6 +66,20 @@ class StaticSiteIntegrationTest {
         org.assertj.core.api.Assertions.assertThat(upload).contains("intake.percent = '';");
     }
 
+    /** The form must not force a value the estimate does not use, and a stillingskode can stand in for the job title. */
+    @Test
+    void employerAndJobTitleAreOnlyCompulsoryWhenTheEstimateNeedsThem() throws Exception {
+        String script = mvc.perform(get("/js/intake-api.js")).andReturn().getResponse().getContentAsString();
+        String form = script.substring(script.indexOf("function intakeConfirm"), script.indexOf("function percentValue"));
+        org.assertj.core.api.Assertions.assertThat(form)
+                .contains("'maxlength=\"100\"', !ag, Boolean(ag))")
+                .contains("false, jobOptional)")
+                .contains("Stilling (valgfritt)");
+        String check = script.substring(script.indexOf("function confirmIntake"), script.indexOf("function freshScreen"));
+        org.assertj.core.api.Assertions.assertThat(check)
+                .contains("!sent(intake.job) && !sent(intake.stillingskode)");
+    }
+
     @Test
     void unknownFolderIsStill404() throws Exception {
         mvc.perform(get("/finnes-ikke/")).andExpect(status().isNotFound());
