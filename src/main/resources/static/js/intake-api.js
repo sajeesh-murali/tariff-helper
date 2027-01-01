@@ -735,7 +735,8 @@ function toResult(data) {
   const min = Number(data.differenceFromCurrent.min);
   const max = Number(data.differenceFromCurrent.max);
   const kind = min > 0 ? 'potential' : max > 0 ? 'possible' : 'none';
-  return { kind, monthly: kind === 'potential' ? min * pct / 12 : 0, api: data };
+  // The page leads with the most the person can get, so the amount is the top of the range.
+  return { kind, monthly: max > 0 ? max * pct / 12 : 0, api: data };
 }
 
 /* ---------- step 3: the result ---------- */
@@ -744,12 +745,6 @@ const LEVELS = { high: 'høy', medium: 'middels', low: 'lav' };
 
 function fmtYears(n) {
   return Number(n).toLocaleString('nb-NO', { maximumFractionDigits: 2 }) + ' år';
-}
-
-function fmtRange(r) {
-  const min = Number(r.min);
-  const max = Number(r.max);
-  return min === max ? money(min) : money(min) + ' – ' + money(max);
 }
 
 // Decorative: the text next to it carries the meaning, so colour is never the only signal.
@@ -832,15 +827,27 @@ function answerBooking(answer) {
   if (answer === 'yes') document.querySelector('.booking-frame')?.scrollIntoView({ block: 'center' });
 }
 
-/** No fixed position or salary: show the agreement's full-time pay for the counted seniority, no comparison. */
+/**
+ * The seniority shown is the most the agreement allows, with every uncertain period accepted (owner decision).
+ * `note` says how much of it is certain; it is empty when all of it is.
+ */
+function seniorityShown(d) {
+  const counted = Number(d.countedYears);
+  const most = Math.max(counted, Number(d.countedYearsIfAllAccepted) || 0);
+  const note = most <= counted ? ''
+    : counted > 0 ? `${fmtYears(counted)} regner vi som sikre. Resten må arbeidsgiveren godta.`
+      : 'Arbeidsgiveren må godta periodene før de teller.';
+  return { most, note };
+}
+
+/** No fixed position or salary: show the agreement's full-time pay for the seniority shown, no comparison. */
 function referenceCard(d) {
-  const counted = fmtYears(d.countedYears);
-  const upTo = Number(d.countedYearsIfAllAccepted) > Number(d.countedYears)
-    ? ` (opptil ${fmtYears(d.countedYearsIfAllAccepted)} hvis alt usikkert godtas)` : '';
+  const { most, note } = seniorityShown(d);
   const conf = d.confidence || { level: 'low', reasons: [] };
   return `<span class="badge">Årslønn etter avtalen</span><h1>Slik ser årslønnen din<br>ut i full stilling.</h1>`
-    + `<p class="lead">Med <b>${counted}</b> ansiennitet${upTo} er minstelønnen etter avtalen `
-    + `<b>${fmtRange(d.estimatedMinimumSalary)}</b> per år før skatt, regnet for en 100 % stilling.</p>`
+    + `<p class="lead">Vi tror du kan ha opptil <b>${fmtYears(most)}</b> ansiennitet. Da er minstelønnen etter avtalen `
+    + `<b>${money(Number(d.estimatedMinimumSalary.max))}</b> per år før skatt, regnet for en 100 % stilling.</p>`
+    + (note ? `<p class="small">${note}</p>` : '')
     + `<p class="small">Du har ikke fast stillingsprosent, så vi sammenligner ikke med lønnen din. `
     + `Det du faktisk får utbetalt avhenger av hvor mye du jobber.</p>`
     + `<p class="small">Hvor sikkert er anslaget? <b>${esc(LEVELS[conf.level] || conf.level)}</b></p>`
@@ -858,37 +865,37 @@ function resultCard(r) {
   const d = r.api;
   if (r.kind === 'reference') return referenceCard(d);
   const pct = percentValue(intake.percent) / 100;
-  const diffMin = Number(d.differenceFromCurrent.min);
   const diffMax = Number(d.differenceFromCurrent.max);
   const cv = d.creditedVsCounted;
-  const perYear = r.kind === 'potential' ? diffMin * pct : r.kind === 'possible' ? diffMax * pct : 0;
-  const counted = fmtYears(d.countedYears);
-  const upTo = Number(d.countedYearsIfAllAccepted) > Number(d.countedYears)
-    ? `opptil ${fmtYears(d.countedYearsIfAllAccepted)} hvis alt usikkert godtas` : '';
+  const perYear = diffMax > 0 ? diffMax * pct : 0;
+  const { most, note } = seniorityShown(d);
+  const years = fmtYears(most);
   const basisText = cv ? (cv.basis === 'lonnstrinn' ? 'ut fra lønnstrinnet på lønnsslippen' : 'ut fra ansiennitetsdatoen på lønnsslippen') : '';
+  const certain = note ? `<p class="small">${note}</p>` : '';
   let head;
   if (r.kind === 'none') {
     head = `<span class="badge">Ingen økning i minstelønn</span><h1>Lønnen din ligger på eller<br>over minstelønnen.</h1>`
-      + `<p class="lead">Vi mener du har ${counted} ansiennitet`
+      + `<p class="lead">Vi tror du kan ha opptil ${years} ansiennitet`
       + (cv ? `, og du er registrert med ${fmtYears(cv.creditedYears)}` : '')
-      + `. Etter avtalen gir det ikke høyere minstelønn enn du har. Arbeidsgiveren kan likevel ha regnet ansienniteten annerledes.</p>`;
+      + `. Etter avtalen gir det ikke høyere minstelønn enn du har. Arbeidsgiveren kan likevel ha regnet ansienniteten annerledes.</p>`
+      + certain;
   } else {
-    const more = cv
-      ? (Number(cv.additionalYears) > 0
-        ? ` Det er <b>${fmtYears(cv.additionalYears)}</b> mer enn du er registrert med.`
-        : ' Det er ikke mer enn du allerede er registrert med.')
-      : '';
+    const extra = cv ? most - Number(cv.creditedYears) : 0;
+    const more = !cv ? ''
+      : extra > 0 ? ` Det er <b>${fmtYears(extra)}</b> mer enn du er registrert med.`
+        : ' Det er ikke mer enn du allerede er registrert med.';
     head = (r.kind === 'potential'
         ? `<span class="badge">Mulighet for høyere lønn</span><h1>Du kan ha rett til<br>høyere lønn.</h1>`
         : `<span class="badge amber">Kan være mulig</span><h1>Det kan være mulig<br>å få høyere lønn.</h1>`)
-      + `<p class="lead">Vi mener du bør ha <b>${counted}</b> ansiennitet.${more} `
-      + `${counted} godkjent ansiennitet kan gi en lønnsøkning på <b>${money(perYear)}</b> per år.`
-      + (r.kind === 'possible' ? ' Det avhenger av at arbeidsgiveren godtar perioder som er usikre.' : '') + `</p>`;
+      + `<p class="lead">Vi tror du kan ha opptil <b>${years}</b> ansiennitet.${more} `
+      + `Det kan gi opptil <b>${money(perYear)}</b> mer i året.</p>`
+      + certain;
   }
   const summary = `<div class="stat3">`
     + `<div><span>1. Registrert ansiennitet</span><strong>${cv ? fmtYears(cv.creditedYears) : 'Ikke funnet'}</strong>`
     + `<small>${cv ? basisText : 'Last opp lønnsslippen for å se dette'}</small></div>`
-    + `<div><span>2. Vi mener du har</span><strong>${counted}</strong><small>${upTo || 'ansiennitet som teller'}</small></div>`
+    + `<div><span>2. Du kan ha opptil</span><strong>${years}</strong>`
+    + `<small>${note ? `${fmtYears(d.countedYears)} er sikre` : 'ansiennitet som teller'}</small></div>`
     + `<div><span>3. Mulig lønnsøkning</span><strong>${perYear > 0 ? money(perYear) : 'Ingen'}</strong>`
     + `<small>${perYear > 0 ? `per år før skatt · ${esc(intake.percent)} % stilling` : 'etter avtalen'}</small></div></div>`;
   const conf = d.confidence || { level: 'low', reasons: [] };
