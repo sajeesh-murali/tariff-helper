@@ -16,7 +16,6 @@ const MAX_PAYSLIP_IMAGE_BYTES = 8 * 1024 * 1024;
 const CARE_YEARS_PER_CHILD = 3;
 const PAYSLIP_FIELDS = ['employerName', 'jobTitle', 'positionPercent', 'annualSalaryFullTime', 'stillingskode',
   'lonnstrinn', 'ansiennitetsdato'];
-const FORM_TEXT = /^[\p{L}\p{N} .,&()/'-]+$/u;
 
 let agreementsApi = [];
 
@@ -179,9 +178,6 @@ function errorText(res) {
   if (res.status === 0) return 'Vi fikk ikke kontakt med tjenesten. Sjekk nettforbindelsen og prøv igjen.';
   if (res.status === 429) return 'For mange forespørsler akkurat nå. Vent et minutt og prøv igjen.';
   if (res.status === 502 || res.status === 503) return 'Tjenesten er midlertidig utilgjengelig. Prøv igjen senere.';
-  if (res.status === 400 && String(res.data?.detail || '').startsWith('jobCategory is required')) {
-    return 'Vi fant ikke hvilken stillingsgruppe du hører til. Gå tilbake og skriv inn stillingen din, eller velg tariffavtale.';
-  }
   if (res.status === 400 && res.data) {
     const fields = res.data.errors && typeof res.data.errors === 'object'
       ? Object.entries(res.data.errors).map(([k, v]) => `${k}: ${v}`).join('; ') : '';
@@ -356,7 +352,7 @@ function agreementSelect() {
     ? `<p class="small">KI valgte denne tariffavtalen ut fra lønnsslippen, men er ikke sikker. Sjekk at den stemmer, og endre den hvis ikke.</p>`
     : '';
   return `<div><label for="intake-agreement">Tariffavtale</label><select id="intake-agreement" `
-    + `onchange="setAgreement(this.value)"><option value="">Jeg er usikker (finn ut fra arbeidsgiver)</option>${options}</select>${note}</div>`;
+    + `onchange="setAgreement(this.value)"><option value="">Velg tariffavtale</option>${options}</select>${note}</div>`;
 }
 
 /** The word for the chosen group on the result page: Lønnsgruppe for register agreements, Stilling for Oslo kommune. */
@@ -420,9 +416,6 @@ function missingSummary() {
 }
 
 function intakeConfirm() {
-  // With a tariffavtale chosen the employer is not used, and with a group to choose from neither is the job title.
-  const ag = agreementById(intake.agreementId);
-  const jobOptional = Boolean(ag && ag.jobCategories.length);
   const field = (k, label, type, extra = '', required = false, optional = false) => `<div><label for="intake-${k}">${label}</label>`
     + `<input id="intake-${k}" type="${type}" value="${esc(intake[k])}" ${extra} ${required ? 'required' : ''} `
     + `oninput="intakeField('${k}',this.value)">${fieldHint(k, optional)}</div>`;
@@ -433,9 +426,8 @@ function intakeConfirm() {
   return intakeProgress(1) + `<section class="intake-work">${title(intake.manual ? 'Fyll inn selv' : 'Fra lønnsslippen din',
     'Stemmer opplysningene?', lead)}<form onsubmit="event.preventDefault();confirmIntake()" class="card">`
     + `<div class="fieldgrid">`
-    + field('employer', ag ? 'Arbeidsgiver (valgfritt)' : 'Arbeidsgiver', 'text', 'maxlength="100"', !ag, Boolean(ag))
-    + field('job', jobOptional ? 'Stilling (valgfritt)' : 'Stilling (eller stillingskode lenger ned)', 'text', 'maxlength="60"',
-      false, jobOptional)
+    + field('employer', 'Arbeidsgiver (valgfritt)', 'text', 'maxlength="100"', false, true)
+    + field('job', 'Stilling (valgfritt)', 'text', 'maxlength="60"', false, true)
     + field('salary', 'Årslønn i 100 % stilling, før skatt (kan stå tom hvis stillingsprosent er 0)', 'number', 'min="1" max="5000000" step="any"')
     + field('percent', 'Stillingsprosent (0 hvis du er tilkallingsvikar uten fast stilling)', 'text', 'maxlength="6" inputmode="decimal"', true)
     + agreementSelect()
@@ -444,7 +436,7 @@ function intakeConfirm() {
     + field('lonnstrinn', 'Lønnstrinn (valgfritt)', 'number', 'min="1" max="100" step="1"')
     + field('stillingskode', 'Stillingskode (valgfritt)', 'text', 'maxlength="7" inputmode="numeric"')
     + `</div><p class="small">Ansiennitetsdato, lønnstrinn og stillingskode brukes bare til å sammenligne med det vi regner ut. `
-    + `De sendes aldri til KI. Velg «Jeg er usikker» hvis du ikke vet hvilken avtale som gjelder; da bruker vi arbeidsgivernavnet. `
+    + `De sendes aldri til KI. Er du usikker på hvilken avtale som gjelder, spør arbeidsgiveren eller tillitsvalgt. `
     + `Sjekk at tariffavtalen stemmer, særlig for private barnehager, og endre den ved behov.</p>${intakeError()}`
     + `<div class="actions"><button type="submit" class="btn">Bekreft og gå videre</button>`
     + `<button type="button" class="textbtn" onclick="go(0)">Til forsiden</button></div></form></section>`;
@@ -464,16 +456,10 @@ function confirmIntake() {
   const sent = (v) => String(v).trim();
   if (ag && ag.status === 'placeholder') {
     intake.error = 'For denne avtalen kan vi ikke gi et anslag ennå. ' + (ag.unavailableReason || '');
-  } else if (!ag && !sent(intake.employer)) {
-    intake.error = 'Fyll inn arbeidsgiver, eller velg tariffavtale.';
-  } else if (!ag && !FORM_TEXT.test(sent(intake.employer))) {
-    intake.error = 'Arbeidsgiver kan bare inneholde bokstaver, tall, mellomrom og . , & ( ) / \' -';
-  } else if (ag && ag.jobCategories.length && !intake.jobCategory) {
+  } else if (!ag) {
+    intake.error = 'Velg tariffavtale.';
+  } else if (ag.jobCategories.length && !intake.jobCategory) {
     intake.error = ag.usesLonnsgrupper ? 'Velg lønnsgruppe.' : 'Velg stillingstype.';
-  } else if ((!ag || !ag.jobCategories.length) && !sent(intake.job) && !sent(intake.stillingskode)) {
-    intake.error = 'Fyll inn stilling eller stillingskode.';
-  } else if (!intake.jobCategory && sent(intake.job) && !FORM_TEXT.test(sent(intake.job))) {
-    intake.error = 'Stilling kan bare inneholde bokstaver, tall, mellomrom og . , & ( ) / \' -';
   } else if (Number.isNaN(pct) || pct > 100) {
     intake.error = 'Stillingsprosent må være et tall mellom 0 og 100, med høyst to desimaler.';
   } else if (pct > 0 && (intake.salary === '' || !Number.isFinite(salary) || salary <= 0 || salary > 5000000)) {
@@ -652,19 +638,11 @@ function buildEstimate() {
   const body = { positionPercent: pct, experiences: [] };
   // Without a fixed position (0%) there is no salary to compare with; the server then shows the full-time pay only.
   if (pct > 0) body.currentAnnualSalary = Math.round(Number(intake.salary) * pct / 100);
-  if (intake.agreementId) {
-    body.agreementId = intake.agreementId;
-  } else {
-    body.employerName = intake.employer.trim();
-  }
+  body.agreementId = intake.agreementId;
   // The AI's suggestion goes back unchanged, so the server can keep it next to the final choice (ids only).
   if (intake.aiAgreementId) body.suggestedAgreementId = intake.aiAgreementId;
   if (intake.aiJobCategory) body.suggestedJobCategory = intake.aiJobCategory;
-  if (intake.jobCategory) {
-    body.jobCategory = intake.jobCategory;
-  } else if (intake.job.trim()) {
-    body.jobTitle = intake.job.trim();
-  }
+  if (intake.jobCategory) body.jobCategory = intake.jobCategory;
   if (intake.stillingskode) body.stillingskode = intake.stillingskode;
   if (intake.lonnstrinn !== '') body.lonnstrinn = Number(intake.lonnstrinn);
   if (intake.ansiennitetsdato) body.ansiennitetsdato = intake.ansiennitetsdato;
@@ -700,10 +678,9 @@ function buildEstimate() {
 
 async function submitEstimate() {
   const body = buildEstimate();
-  // The steps follow what the server does, in order. With no agreement chosen it first picks one from the employer.
+  // The steps follow what the server does, in order.
   const progress = showProgress('Beregner anslaget', 'Tallene regnes ut i kode, ikke av en KI-modell.', [
     { label: 'Sender opplysningene', weight: 10, ms: 400 },
-    ...(body.agreementId ? [] : [{ label: 'Finner riktig tariffavtale', weight: 25, ms: 3000 }]),
     { label: 'Teller ansiennitet måned for måned', weight: 25, ms: 700 },
     { label: 'Slår opp laveste lønnstrinn i avtalen', weight: 20, ms: 700 },
     { label: 'Sammenligner med lønnen din', weight: 20, ms: 900 }]);

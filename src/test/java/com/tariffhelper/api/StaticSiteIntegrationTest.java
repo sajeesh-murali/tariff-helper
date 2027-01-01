@@ -66,18 +66,15 @@ class StaticSiteIntegrationTest {
         org.assertj.core.api.Assertions.assertThat(upload).contains("intake.percent = '';");
     }
 
-    /** The form must not force a value the estimate does not use, and a stillingskode can stand in for the job title. */
+    /** An estimate needs a tariffavtale chosen by the person; employer and job title are then not used. */
     @Test
-    void employerAndJobTitleAreOnlyCompulsoryWhenTheEstimateNeedsThem() throws Exception {
+    void theFormRequiresATariffavtaleAndNotEmployerOrJobTitle() throws Exception {
         String script = mvc.perform(get("/js/intake-api.js")).andReturn().getResponse().getContentAsString();
-        String form = script.substring(script.indexOf("function intakeConfirm"), script.indexOf("function percentValue"));
-        org.assertj.core.api.Assertions.assertThat(form)
-                .contains("'maxlength=\"100\"', !ag, Boolean(ag))")
-                .contains("false, jobOptional)")
-                .contains("Stilling (valgfritt)");
-        String check = script.substring(script.indexOf("function confirmIntake"), script.indexOf("function freshScreen"));
-        org.assertj.core.api.Assertions.assertThat(check)
-                .contains("!sent(intake.job) && !sent(intake.stillingskode)");
+        org.assertj.core.api.Assertions.assertThat(script)
+                .doesNotContain("Jeg er usikker")
+                .contains("'Arbeidsgiver (valgfritt)'")
+                .contains("'Stilling (valgfritt)'")
+                .contains("intake.error = 'Velg tariffavtale.';");
     }
 
     /** Only the question about work abroad asks how much of the time was the person's own firm. */
