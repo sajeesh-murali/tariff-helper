@@ -156,7 +156,7 @@ an answer the person is not sure of.
 |---|---|
 | `workInNorway`, `workAbroad` | Work. The questions do not ask whether it was public or private, so it is treated as private service with unknown relevance: full where the agreement credits all private service (Oslo) or the position has no education requirement (KS), otherwise **possible** (KS, education required). `country` has no effect. |
 | `workInNorway.selfEmployed`, `workAbroad.selfEmployed` | The part of the total that was own firm. Counted as `self_employed` (possible). Cannot be longer than the total (`400`). |
-| `auPair` | `au_pair`: earns nothing (see the table above). |
+| `auPair` | `au_pair`: counts in full (see the table above). |
 | `militaryService` | `military_service`: counts in full. For a `country` other than `NO` the entry says the rules we found do not name the country and the employer decides; the number is the same. |
 | `childCare` | `care_work`, capped by the agreement's care limit. `children` is stored for the form but does not change the result. |
 | `otherHome` | `type` is required when there is time: `care_work` (children, elderly or sick people) or `home_work` (other work in the home). Each follows its own row above. |
@@ -227,11 +227,10 @@ given both ways would count twice.
 | `self_employed` | possible | possible | possible |
 | `care_work` | counts, up to 3 years in total | counts, up to 3 years in total | counts, up to 2 years in total |
 | `home_work` | does not count | counts, up to 6 years in total | possible only, up to 2 years, sharing the care limit |
-| `au_pair` | does not count | does not count | does not count |
+| `au_pair` | counts | counts | counts |
 
-`au_pair` earns nothing because the rules we have modelled do not credit it and no source for a rule was found. The
-note on the entry says the employer may assess it. It never takes a month away from a period that does count. If you
-find the rule and its source, add it to the agreement's YAML file and to `SeniorityCalculator` together.
+`au_pair` counts in full in every agreement. This is the owner's decision: no rule in the modelled agreements says so,
+and the employer decides. A month it shares with another period counts once.
 
 "Possible" means it goes into `countedYearsIfAllAccepted` but not `countedYears`. Limits come from the `rules` block of
 each YAML file.

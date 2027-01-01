@@ -105,20 +105,20 @@ class ScreeningSeniorityCalculatorTest {
     }
 
     @Test
-    void auPairEarnsNothingAndSaysWhy() {
+    void auPairCountsInFull() {
         SeniorityResult result = run(screening(null, null, new PeriodAnswer(months(18), null),
                 null, null, null, null));
 
-        assertThat(result.countedMonths()).isZero();
+        assertThat(result.countedMonths()).isEqualTo(18);
         assertThat(result.possibleExtraMonths()).isZero();
         assertThat(result.perExperience().get(0).note())
                 .startsWith("Au pair (summary answer, no dates):")
-                .contains("au pair is not credited by the rules we have modelled");
+                .contains("Au pair counts in full");
     }
 
     @Test
     void everyEnteredPeriodIsListedAndAddedUpEvenWhenItDoesNotCountOrOverlaps() {
-        // 18 months au pair (earns nothing) and 36 months of care for 1 child, said to have happened at the same time
+        // 18 months au pair and 36 months of care for 1 child, said to have happened at the same time
         SeniorityResult result = run(screening(null, null, new PeriodAnswer(months(18), null), null,
                 new ChildCareAnswer(1, months(36), null), null, PeriodOverlap.YES));
 
@@ -126,7 +126,7 @@ class ScreeningSeniorityCalculatorTest {
                 .containsExactly("Au pair", "Omsorg for egne barn hjemme");
         assertThat(result.perExperience()).extracting(PerExperience::enteredMonths).containsExactly(18, 36);
         assertThat(result.enteredMonths()).isEqualTo(54);
-        // the months that count for pay are not changed by this
+        // overlapping months still count only once
         assertThat(result.countedMonths()).isLessThan(54);
     }
 
@@ -227,14 +227,14 @@ class ScreeningSeniorityCalculatorTest {
     }
 
     @Test
-    void auPairNeverTakesTimeFromAPeriodThatCounts() {
+    void auPairAtTheSameTimeAsWorkIsOnlyPossibleExtra() {
         ScreeningDto s = screening(work(24), null, new PeriodAnswer(months(24), null), null, null, null,
                 PeriodOverlap.YES);
 
         SeniorityResult result = run(s);
 
         assertThat(result.countedMonths()).isEqualTo(24);
-        assertThat(result.possibleExtraMonths()).isZero();
+        assertThat(result.possibleExtraMonths()).isEqualTo(24);
     }
 
     @Test

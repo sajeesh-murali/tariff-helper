@@ -234,7 +234,7 @@ curl -X POST http://localhost:8080/api/estimates \
   full-time pay for the counted seniority, and a caveat says it is not what the person earns.
 - Each entry in `experiences`:
   - `kind`: `public_service`, `private_service`, `self_employed`, `care_work`, `home_work`, `military_service`,
-    `au_pair` (earns nothing: the rules we modelled do not credit it)
+    `au_pair` (counts in full in every agreement: the owner's decision)
   - `relevance`: `related`, `partly_related` or `unrelated`. Required only for `private_service` when the job requires education.
   - `startDate`, `endDate`: `yyyy-MM`, between 1950-01 and the current month
   - `country`: 2-letter code. `workType` (optional): lowercase letters, digits, underscore. `positionPercent` (optional): informational.

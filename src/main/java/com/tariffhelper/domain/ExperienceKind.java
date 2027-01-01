@@ -15,8 +15,8 @@ public enum ExperienceKind {
     /** Compulsory military service. */
     MILITARY_SERVICE,
     /**
-     * An au pair stay. The rules we have modelled do not credit it (no source found yet), so it earns no seniority.
-     * The employer may assess it. It never takes a month away from a period that does count.
+     * An au pair stay. It counts in full in every agreement. This is the owner's decision; no rule in the agreements
+     * we have modelled says so, and the employer decides.
      */
     AU_PAIR
 }

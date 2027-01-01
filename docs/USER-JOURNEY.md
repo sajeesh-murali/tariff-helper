@@ -81,7 +81,7 @@ they fill these in. Enter each period only once, either with dates or as a total
 |---|---|
 | Work in Norway | Total time; how much of it was in their own firm |
 | Work abroad | Total time; how much of it was in their own firm |
-| Au pair | Total time. Counts for nothing in the rules we have modelled |
+| Au pair | Total time. Counts in full (the owner's decision) |
 | Military service | Total time and country |
 | Child care at home | Total time and number of children |
 | Other care or home work | Care (children, elderly, sick) or other work in the home, with total time |

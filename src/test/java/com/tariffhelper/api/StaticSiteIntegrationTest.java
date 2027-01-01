@@ -86,6 +86,17 @@ class StaticSiteIntegrationTest {
                 .contains("ownFirmFields('abroad')");
     }
 
+    /** Time with children is typed (prefilled), overlap must be answered, and each result line says what counted. */
+    @Test
+    void theExperienceFormAsksForChildCareTimeAndOverlapAndTheResultShowsWhatCounted() throws Exception {
+        String script = mvc.perform(get("/js/intake-api.js")).andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(script)
+                .contains("timeFields('children')")
+                .contains("duration: dur(timeValue(s.children))")
+                .contains("periodCount() > 1 && !s.overlap")
+                .contains("${countedText(p)}");
+    }
+
     @Test
     void unknownFolderIsStill404() throws Exception {
         mvc.perform(get("/finnes-ikke/")).andExpect(status().isNotFound());

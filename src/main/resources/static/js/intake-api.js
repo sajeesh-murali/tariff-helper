@@ -491,7 +491,7 @@ function freshScreen() {
     abroad: { ...time(), own: false, ownY: '', ownM: '' },
     aupair: { has: '', ...time() },
     military: { has: '', ...time(), country: 'NO' },
-    children: { has: '', count: '', ...time() },
+    children: { has: '', count: '', edited: false, ...time() },
     otherHome: { has: '', type: 'care_work', ...time() },
     overlap: ''
   };
@@ -505,6 +505,19 @@ function S() {
 function scr(key, field, value) {
   invalidateIntake();
   S()[key][field] = value;
+  if (key === 'children' && (field === 'y' || field === 'm')) S().children.edited = true;
+}
+
+/** Fills in the usual time at home for the number of children, until the person has written their own. */
+function scrChildren(value) {
+  scr('children', 'count', value);
+  const a = S().children;
+  const count = Number(value);
+  if (a.edited || !Number.isInteger(count) || count < 1 || count > 20) return;
+  a.y = String(count * CARE_YEARS_PER_CHILD);
+  a.m = '';
+  document.getElementById('scr-children-y').value = a.y;
+  document.getElementById('scr-children-y-m').value = a.m;
 }
 
 function scrToggle(key, field, value) {
@@ -565,8 +578,10 @@ function intakeHistory() {
   const q5 = qCard(5, 'Har du barn?', yesNo('children', 'Har du barn?')
     + (s.children.has === 'yes'
       ? `<label for="scr-children-count">Hvor mange barn?</label><input id="scr-children-count" type="number" min="1" max="20" step="1" `
-        + `value="${esc(s.children.count)}" oninput="scr('children','count',this.value)">`
-        + `<p class="small">Du trenger ikke oppgi tid. Vi regner med 3 år hjemme med omsorg per barn: 3 år for ett barn, 6 år for to barn, og så videre.</p>`
+        + `value="${esc(s.children.count)}" oninput="scrChildren(this.value)">`
+        + `<p class="small">Hvor lenge var du hjemme med omsorg for barna? Vi fyller inn 3 år per barn. Endre det hvis det ikke stemmer, `
+        + `og ta bare med tid du ikke har oppgitt som jobb, au pair eller verneplikt.</p>`
+        + timeFields('children')
         + `<p class="small">Hva som faktisk teller som ansiennitet avhenger av avtalen, og arbeidsgiveren avgjør.</p>`
       : ''));
   const q6 = qCard(6, 'Har du hatt andre perioder med arbeid eller omsorg i hjemmet?',
@@ -597,6 +612,14 @@ function timeValue(a, yField = 'y', mField = 'm') {
   return { years: y, months: m, total: y * 12 + m };
 }
 
+/** How many of the answers have time in them. Only with two or more can periods have happened at the same time. */
+function periodCount() {
+  const s = S();
+  const hasTime = a => (timeValue(a)?.total || 0) > 0;
+  return [s.norway, s.abroad].filter(hasTime).length
+    + [s.aupair, s.military, s.children, s.otherHome].filter(a => a.has === 'yes' && hasTime(a)).length;
+}
+
 /** Returns an error text in Norwegian, or '' when the answers can be sent. */
 function screeningError() {
   const s = S();
@@ -612,16 +635,18 @@ function screeningError() {
   for (const [key, n] of [['aupair', 3], ['military', 4], ['children', 5], ['otherHome', 6]]) {
     const a = s[key];
     if (a.has === '') return `Spørsmål ${n}: svar ja eller nei.`;
-    if (a.has === 'yes' && key !== 'children') { // the time for children is 3 years per child, not typed in
+    if (a.has === 'yes') {
       const t = timeValue(a);
       if (!t) return `Spørsmål ${n}: oppgi år (0–60) og måneder (0–11) som hele tall.`;
-      if (t.total === 0) return `Spørsmål ${n}: oppgi hvor lenge, eller svar nei.`;
+      // No time at home is a real answer for children: the person may have worked the whole time.
+      if (t.total === 0 && key !== 'children') return `Spørsmål ${n}: oppgi hvor lenge, eller svar nei.`;
     }
   }
   if (s.children.has === 'yes') {
     const c = Number(s.children.count);
     if (!Number.isInteger(c) || c < 1 || c > 20) return 'Spørsmål 5: oppgi antall barn (1–20).';
   }
+  if (periodCount() > 1 && !s.overlap) return 'Svar på om noen av periodene har vært samtidige.';
   return '';
 }
 
@@ -664,15 +689,16 @@ function buildEstimate() {
     if (s.military.country) screening.militaryService.country = s.military.country;
   }
   if (s.children.has === 'yes') {
-    screening.childCare = { children: Number(s.children.count), duration: { years: Number(s.children.count) * CARE_YEARS_PER_CHILD, months: 0 },
+    screening.childCare = { children: Number(s.children.count), duration: dur(timeValue(s.children)),
       approximate: s.children.approx };
   }
   if (s.otherHome.has === 'yes') {
     screening.otherHome = { type: s.otherHome.type, duration: dur(timeValue(s.otherHome)),
       approximate: s.otherHome.approx };
   }
-  if (s.overlap) screening.periodsOverlap = s.overlap.toUpperCase();
-  if (Object.keys(screening).length) body.screening = screening;
+  // With a single period there is nothing to overlap with.
+  screening.periodsOverlap = periodCount() > 1 ? s.overlap.toUpperCase() : 'NO';
+  if (Object.keys(screening).length > 1) body.screening = screening;
   return body;
 }
 
@@ -751,16 +777,24 @@ function fmtMonths(m) {
   return [y ? `${y} år` : '', r ? `${r} mnd` : ''].filter(Boolean).join(' ') || '0 mnd';
 }
 
+/** What one entered period gave: months that count, months that are uncertain, or nothing. */
+function countedText(p) {
+  const parts = [];
+  if (p.countedMonths > 0) parts.push(`teller ${fmtMonths(p.countedMonths)}`);
+  if (p.possibleExtraMonths > 0) parts.push(`${fmtMonths(p.possibleExtraMonths)} er usikkert`);
+  return parts.join(', ') || 'teller ikke';
+}
+
 /** Every period the person entered with its own length, and the total of all of them (overlap not removed). */
 function enteredCard(d) {
   const rows = (d.perExperience || []).filter(p => p.enteredMonths > 0);
   if (!rows.length) return '';
   const total = rows.reduce((sum, p) => sum + p.enteredMonths, 0);
   return `<div class="card"><h2>Erfaringen du har oppgitt</h2><ul class="small">`
-    + rows.map(p => `<li>${esc(p.label || 'Periode ' + (p.index + 1))}: <b>${fmtMonths(p.enteredMonths)}</b></li>`).join('')
+    + rows.map(p => `<li>${esc(p.label || 'Periode ' + (p.index + 1))}: <b>${fmtMonths(p.enteredMonths)}</b>, ${countedText(p)}</li>`).join('')
     + `</ul><p><b>Til sammen: ${fmtMonths(total)}</b></p>`
-    + `<p class="small">Dette er alt du oppga, lagt sammen. Ingen perioder er tatt ut. Tallet «Vi mener du har» over kan være lavere, `
-    + `fordi tariffavtalen ikke teller alle typer erfaring, setter tak på noen, og bare teller måneder som overlapper én gang.</p></div>`;
+    + `<p class="small">Summen er alt du oppga. Det som teller kan være mindre, `
+    + `fordi tariffavtalen ikke teller alle typer erfaring, setter tak på noen (for eksempel omsorgsarbeid), og bare teller måneder som overlapper én gang.</p></div>`;
 }
 
 /**

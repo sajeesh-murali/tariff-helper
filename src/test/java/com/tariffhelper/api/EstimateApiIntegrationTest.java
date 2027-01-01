@@ -595,13 +595,24 @@ class EstimateApiIntegrationTest {
     }
 
     @Test
-    void auPairTimeEarnsNothingAndIsExplained() throws Exception {
+    void auPairTimeCountsInFull() throws Exception {
         postEstimate(screeningBody("KS-01", "",
                 "{\"auPair\":{\"duration\":{\"years\":2}}}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.countedYears").value(0.0))
-                .andExpect(jsonPath("$.perExperience[0].note",
-                        containsString("au pair is not credited by the rules we have modelled")));
+                .andExpect(jsonPath("$.countedYears").value(2.0))
+                .andExpect(jsonPath("$.perExperience[0].note", containsString("Au pair counts in full")));
+    }
+
+    /** The tester's case: 16 years entered, of which care work counts at most 3. */
+    @Test
+    void workAuPairAndCappedCareAddUpWhenNothingOverlapped() throws Exception {
+        String screening = "{\"workInNorway\":{\"duration\":{\"years\":3}},\"workAbroad\":{\"duration\":{\"years\":4}},"
+                + "\"auPair\":{\"duration\":{\"years\":2}},\"childCare\":{\"children\":2,\"duration\":{\"years\":6}},"
+                + "\"otherHome\":{\"type\":\"care_work\",\"duration\":{\"years\":1}},\"periodsOverlap\":\"no\"}";
+
+        postEstimate(screeningBody("KS-01", "", screening))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.countedYears").value(12.0));
     }
 
     @Test
@@ -617,12 +628,12 @@ class EstimateApiIntegrationTest {
     }
 
     @Test
-    void aDatedAuPairPeriodIsAcceptedAndEarnsNothing() throws Exception {
+    void aDatedAuPairPeriodCountsInFull() throws Exception {
         postEstimate(body("ks-hta", "KS-01", 100, 420000,
                 experience("au_pair", null, "2012-01", "2012-12")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.countedYears").value(0.0))
-                .andExpect(jsonPath("$.perExperience[0].note", containsString("au pair is not credited")));
+                .andExpect(jsonPath("$.countedYears").value(1.0))
+                .andExpect(jsonPath("$.perExperience[0].note", containsString("Au pair counts in full")));
     }
 
     @Test
