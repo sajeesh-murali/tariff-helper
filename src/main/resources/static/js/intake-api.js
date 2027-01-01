@@ -563,7 +563,7 @@ function intakeHistory() {
   const s = S();
   const q1 = qCard(1, 'Hvor lenge har du jobbet i Norge til sammen?',
     `<p class="small">Ta med nåværende jobb, tidligere jobber, deltidsjobber og arbeid i eget firma. Ikke ta med au pair eller verneplikt.</p>`
-    + timeFields('norway') + ownFirmFields('norway'));
+    + timeFields('norway'));
   const q2 = qCard(2, 'Hvor lenge har du jobbet i andre land enn Norge?',
     `<p class="small">Ikke ta med au pair eller verneplikt.</p>`
     + timeFields('abroad') + ownFirmFields('abroad'));
