@@ -80,6 +80,15 @@ class StaticSiteIntegrationTest {
                 .contains("!sent(intake.job) && !sent(intake.stillingskode)");
     }
 
+    /** Only the question about work abroad asks how much of the time was the person's own firm. */
+    @Test
+    void theQuestionAboutWorkInNorwayHasNoOwnFirmCheckbox() throws Exception {
+        String script = mvc.perform(get("/js/intake-api.js")).andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(script)
+                .doesNotContain("ownFirmFields('norway')")
+                .contains("ownFirmFields('abroad')");
+    }
+
     @Test
     void unknownFolderIsStill404() throws Exception {
         mvc.perform(get("/finnes-ikke/")).andExpect(status().isNotFound());
