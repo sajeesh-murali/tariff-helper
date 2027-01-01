@@ -31,7 +31,7 @@ import static com.tariffhelper.api.dto.request.ScreeningDto.months;
  *
  * Work in Norway or abroad is treated as private service, because the questions do not ask whether it was public or
  * private. For positions that need an education in KS this gives an uncertain result, as for private work of unknown
- * relevance. Au pair earns nothing. Military service abroad is treated like service in Norway; the result says that the
+ * relevance. Au pair counts in full. Military service abroad is treated like service in Norway; the result says that the
  * rules do not name the country.
  */
 @Component
