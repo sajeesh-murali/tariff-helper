@@ -179,6 +179,9 @@ function errorText(res) {
   if (res.status === 0) return 'Vi fikk ikke kontakt med tjenesten. Sjekk nettforbindelsen og prøv igjen.';
   if (res.status === 429) return 'For mange forespørsler akkurat nå. Vent et minutt og prøv igjen.';
   if (res.status === 502 || res.status === 503) return 'Tjenesten er midlertidig utilgjengelig. Prøv igjen senere.';
+  if (res.status === 400 && String(res.data?.detail || '').startsWith('jobCategory is required')) {
+    return 'Vi fant ikke hvilken stillingsgruppe du hører til. Gå tilbake og skriv inn stillingen din, eller velg tariffavtale.';
+  }
   if (res.status === 400 && res.data) {
     const fields = res.data.errors && typeof res.data.errors === 'object'
       ? Object.entries(res.data.errors).map(([k, v]) => `${k}: ${v}`).join('; ') : '';
@@ -391,7 +394,7 @@ const STATUS_KEY = {employer: 'employerName', job: 'jobTitle', salary: 'annualSa
   ansiennitetsdato: 'ansiennitetsdato', lonnstrinn: 'lonnstrinn', stillingskode: 'stillingskode'};
 
 /** A short note under a field that says whether the payslip gave the value, and if not, why it is empty. */
-function fieldHint(k) {
+function fieldHint(k, optional = false) {
   if (!intake.fromPayslip || intake.manual) return '';
   const status = (intake.fieldStatus || {})[STATUS_KEY[k]];
   if (status === 'confirmed') return '<span class="small">Funnet og bekreftet to ganger</span>';
@@ -399,8 +402,9 @@ function fieldHint(k) {
   if (status === 'rules' || status === 'ai') return '<span class="small">Funnet på lønnsslippen</span>';
   if (status === 'calculated') return '<span class="small">Regnet ut fra månedslønnen på lønnsslippen ganger 12. Sjekk at det stemmer.</span>';
   if (status === 'table') return '<span class="small">Hentet fra Oslo kommunes lønnstabell ut fra lønnstrinnet, siden lønnsslippen ikke har årslønn. Sjekk at det stemmer.</span>';
-  if (status === 'notPrinted') return '<span class="small">Står ikke på denne lønnsslippen. Fyll inn selv.</span>';
-  if (status === 'notFound') return '<span class="small">Fant vi ikke. Fyll inn selv.</span>';
+  const ask = optional ? '' : ' Fyll inn selv.';
+  if (status === 'notPrinted') return `<span class="small">Står ikke på denne lønnsslippen.${ask}</span>`;
+  if (status === 'notFound') return `<span class="small">Fant vi ikke.${ask}</span>`;
   return '';
 }
 
@@ -416,9 +420,12 @@ function missingSummary() {
 }
 
 function intakeConfirm() {
-  const field = (k, label, type, extra = '', required = false) => `<div><label for="intake-${k}">${label}</label>`
+  // With a tariffavtale chosen the employer is not used, and with a group to choose from neither is the job title.
+  const ag = agreementById(intake.agreementId);
+  const jobOptional = Boolean(ag && ag.jobCategories.length);
+  const field = (k, label, type, extra = '', required = false, optional = false) => `<div><label for="intake-${k}">${label}</label>`
     + `<input id="intake-${k}" type="${type}" value="${esc(intake[k])}" ${extra} ${required ? 'required' : ''} `
-    + `oninput="intakeField('${k}',this.value)">${fieldHint(k)}</div>`;
+    + `oninput="intakeField('${k}',this.value)">${fieldHint(k, optional)}</div>`;
   const lead = intake.manual
     ? 'Fyll inn det du vet. Årslønn og stillingsprosent trengs for å regne ut et anslag.'
     : 'Vi har lest disse opplysningene automatisk fra lønnsslippen. Sjekk dem mot lønnsslippen din og rett det som er feil.'
@@ -426,8 +433,9 @@ function intakeConfirm() {
   return intakeProgress(1) + `<section class="intake-work">${title(intake.manual ? 'Fyll inn selv' : 'Fra lønnsslippen din',
     'Stemmer opplysningene?', lead)}<form onsubmit="event.preventDefault();confirmIntake()" class="card">`
     + `<div class="fieldgrid">`
-    + field('employer', 'Arbeidsgiver', 'text', 'maxlength="100"', true)
-    + field('job', 'Stilling', 'text', 'maxlength="60"', true)
+    + field('employer', ag ? 'Arbeidsgiver (valgfritt)' : 'Arbeidsgiver', 'text', 'maxlength="100"', !ag, Boolean(ag))
+    + field('job', jobOptional ? 'Stilling (valgfritt)' : 'Stilling (eller stillingskode lenger ned)', 'text', 'maxlength="60"',
+      false, jobOptional)
     + field('salary', 'Årslønn i 100 % stilling, før skatt (kan stå tom hvis stillingsprosent er 0)', 'number', 'min="1" max="5000000" step="any"')
     + field('percent', 'Stillingsprosent (0 hvis du er tilkallingsvikar uten fast stilling)', 'text', 'maxlength="6" inputmode="decimal"', true)
     + agreementSelect()
@@ -462,8 +470,8 @@ function confirmIntake() {
     intake.error = 'Arbeidsgiver kan bare inneholde bokstaver, tall, mellomrom og . , & ( ) / \' -';
   } else if (ag && ag.jobCategories.length && !intake.jobCategory) {
     intake.error = ag.usesLonnsgrupper ? 'Velg lønnsgruppe.' : 'Velg stillingstype.';
-  } else if ((!ag || !ag.jobCategories.length) && !sent(intake.job)) {
-    intake.error = 'Fyll inn stilling.';
+  } else if ((!ag || !ag.jobCategories.length) && !sent(intake.job) && !sent(intake.stillingskode)) {
+    intake.error = 'Fyll inn stilling eller stillingskode.';
   } else if (!intake.jobCategory && sent(intake.job) && !FORM_TEXT.test(sent(intake.job))) {
     intake.error = 'Stilling kan bare inneholde bokstaver, tall, mellomrom og . , & ( ) / \' -';
   } else if (Number.isNaN(pct) || pct > 100) {
