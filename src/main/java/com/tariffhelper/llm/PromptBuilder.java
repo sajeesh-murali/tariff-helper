@@ -113,11 +113,14 @@ public class PromptBuilder {
             that health trusts follow Spekter and not the state, and that a private employer is not necessarily \
             bound by a given agreement. Where two entries fit the employer, use the job title and the rest of the \
             payslip to separate them.
-            - tariffavtaleId: exactly one id from the register ("Id" of the entry), or "unknown" when the payslip \
-            does not let you tell. Prefer your best guess over "unknown" when one entry is clearly more probable \
-            than the others. Never invent an id.
+            - tariffavtaleId: exactly one id from the register ("Id" of the entry). Always choose one, even when you \
+            are unsure: pick the entry that is most probable for this employer and job. The person checks your \
+            choice and can change it, so a best guess is more useful than no answer. Use "unknown" only when the \
+            document shows nothing at all about an employer or an occupation (for example when it is not a payslip). \
+            Never invent an id.
             - agreementConfidence: "high" when the employer and the entry's description clearly match, "medium" when \
-            it is probable, "low" when it is a guess.
+            it is probable, "low" when it is a guess. Say "low" for every guess: the application tells the person \
+            that the choice is uncertain.
             - jobCategory (Stillingstype): only for entries that list job categories. The id of the category that \
             best fits the job title, taken from the list under the chosen entry. Use null when none fits, when the \
             entry lists no categories, or when tariffavtaleId is "unknown".

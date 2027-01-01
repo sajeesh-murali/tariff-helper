@@ -32,7 +32,8 @@ is worked out from the payslip.
 - The code calculates the person's current salary at their own percentage, and the yearly salary when the payslip prints
   only a monthly one (Claude copies the monthly amounts). The AI never produces a salary figure.
 - Claude also chooses the tariffavtale by comparing the payslip with the tariff register that is sent along in the system
-  prompt: columns B to G of the sheet "Avtaler" in `tariff_register.xlsm` (who is covered, parties, typical employers and
+  prompt (the model must always pick one row, marking a guess `low`; the form then tells the person the choice is
+  uncertain and they can change it): columns B to G of the sheet "Avtaler" in `tariff_register.xlsm` (who is covered, parties, typical employers and
   occupations), kept as `src/main/resources/register/tariff-avtaler.json` (regenerate with `tools/export_tariff_register.py`).
   The answer must be a row of the register (each row has an agreement file; those without rules are placeholders), otherwise the agreement is suggested from the
   employer name (see below). The person only checks the values and answers the

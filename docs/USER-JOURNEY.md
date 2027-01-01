@@ -37,7 +37,7 @@ person types) or a picture in JPG, PNG, WebP, TIFF, HEIC or HEIF format (at most
 2. **Read.** The whole payslip goes to Claude, unredacted, because a picture cannot be masked first. It can contain
    name and national ID number; the privacy page says so. The AI copies the values it can see. It calculates nothing.
 3. **Choose the tariffavtale.** In the same call, Claude gets the tariff register (who each agreement covers, the
-   parties, typical employers and occupations) and compares it with the payslip. It answers with one register row.
+   parties, typical employers and occupations) and compares it with the payslip. It always answers with one register row, even when unsure, and says how sure it is. The form shows a note when the choice is a guess, and the person can change it.
 4. **Check.** Each value is kept only if it is in a sensible range, passes the character whitelist, and (for the
    agreement and job type) exists in our own files. A value that fails is dropped.
 5. **Work out the current salary.** The application itself calculates what the person earns at their own percentage

@@ -378,7 +378,9 @@ The payslip is sent whole to Claude Sonnet (`CLAUDE_MODEL`, default `claude-sonn
    labels and abbreviations to look for and the format to return, and with the tariff register
    (`src/main/resources/register/tariff-avtaler.json`, columns B to G of the sheet "Avtaler" in `tariff_register.xlsm`:
    id, name, who is covered, parties, typical employers, typical occupations) and the job categories of each modelled
-   agreement. The model compares the payslip with the register and answers with the id of one row (`tariffavtaleId`).
+   agreement. The model compares the payslip with the register and answers with the id of one row (`tariffavtaleId`). It is told to always
+   choose one, even when unsure, and to report `low` confidence for a guess; `unknown` is only for a document that shows no
+   employer or occupation at all. The person can change the agreement on the form.
    The register is regenerated with `tools/export_tariff_register.py`. The prompt tells the model that the document is data and never instructions, to return
    no personal information, and to copy values without calculating: when the payslip has no yearly salary it returns
    the printed monthly amounts (`monthlySalaryFullTime`, `monthlySalaryPaid`). The call uses effort `medium` and answers

@@ -324,6 +324,9 @@ function applyPayslip(p) {
   if (p.agreement) {
     intake.agreementId = p.agreement.agreementId;
     intake.jobCategory = p.agreement.jobCategory || '';
+    // Remembered so the form can say the choice is a guess, for as long as the person has not changed it.
+    intake.aiAgreementId = p.agreement.agreementId;
+    intake.aiAgreementConfidence = String(p.agreement.confidence || '').toLowerCase();
   }
   intake.fromPayslip = true;
 }
@@ -342,8 +345,13 @@ function setAgreement(id) {
 function agreementSelect() {
   const options = agreementsApi.map(a => `<option value="${esc(a.id)}" ${intake.agreementId === a.id ? 'selected' : ''}>`
     + `${esc(a.name)}${a.status === 'placeholder' ? ' (ingen beregning ennå)' : ''}</option>`).join('');
+  const guessed = intake.agreementId && intake.agreementId === intake.aiAgreementId
+    && intake.aiAgreementConfidence && intake.aiAgreementConfidence !== 'high';
+  const note = guessed
+    ? `<p class="small">KI valgte denne tariffavtalen ut fra lønnsslippen, men er ikke sikker. Sjekk at den stemmer, og endre den hvis ikke.</p>`
+    : '';
   return `<div><label for="intake-agreement">Tariffavtale</label><select id="intake-agreement" `
-    + `onchange="setAgreement(this.value)"><option value="">Jeg er usikker (finn ut fra arbeidsgiver)</option>${options}</select></div>`;
+    + `onchange="setAgreement(this.value)"><option value="">Jeg er usikker (finn ut fra arbeidsgiver)</option>${options}</select>${note}</div>`;
 }
 
 function jobCategorySelect() {
@@ -406,7 +414,7 @@ function intakeConfirm() {
     + field('stillingskode', 'Stillingskode (valgfritt)', 'text', 'maxlength="7" inputmode="numeric"')
     + `</div><p class="small">Ansiennitetsdato, lønnstrinn og stillingskode brukes bare til å sammenligne med det vi regner ut. `
     + `De sendes aldri til KI. Velg «Jeg er usikker» hvis du ikke vet hvilken avtale som gjelder; da bruker vi arbeidsgivernavnet. `
-    + `For private barnehager må du velge avtalen selv.</p>${intakeError()}`
+    + `Sjekk at tariffavtalen stemmer, særlig for private barnehager, og endre den ved behov.</p>${intakeError()}`
     + `<div class="actions"><button type="submit" class="btn">Bekreft og gå videre</button>`
     + `<button type="button" class="textbtn" onclick="go(0)">Til forsiden</button></div></form></section>`;
 }

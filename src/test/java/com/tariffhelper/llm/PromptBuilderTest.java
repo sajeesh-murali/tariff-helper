@@ -122,4 +122,15 @@ class PromptBuilderTest {
                 .contains("Sats 422 700,00, 80 %, Beløp 28 180,00")
                 .contains("\"jobbet ekstra\"");
     }
+
+    @Test
+    void payslipPromptForcesAChoiceOfAgreementAndAsksForLowConfidenceOnGuesses() {
+        String system = builder.payslipSystemPrompt(agreements.findAll(), register);
+
+        assertThat(system).contains("Always choose one, even when you are unsure")
+                .contains("can change it, so a best guess is more useful than no answer")
+                .contains("Use \"unknown\" only when the document shows nothing at all")
+                .contains("Say \"low\" for every guess")
+                .doesNotContain("when the payslip does not let you tell");
+    }
 }
